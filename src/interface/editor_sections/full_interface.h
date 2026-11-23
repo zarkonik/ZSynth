@@ -41,6 +41,7 @@ class HeaderSection;
 class KeyboardInterface;
 class MasterControlsInterface;
 class ModulationInterface;
+class EasyInterface;
 class EffectsStripSection;
 class ModulationManager;
 class ModulationOverviewSection;
@@ -89,6 +90,7 @@ class FullInterface : public SynthSection, public AuthenticationSection::Listene
     void animate(bool animate) override;
     void reset() override;
     void setAllValues(vital::control_map& controls) override;
+    void setValue(const std::string& name, vital::mono_float value, NotificationType notification) override;
 
     void dataDirectoryChanged() override;
     void noDownloadNeeded() override;
@@ -103,6 +105,7 @@ class FullInterface : public SynthSection, public AuthenticationSection::Listene
     void newOpenGLContextCreated() override;
     void renderOpenGL() override;
     void openGLContextClosing() override;
+    const CriticalSection& getOpenGlCriticalSection() const { return open_gl_critical_section_; }
 
     void showAboutSection() override;
     void deleteRequested(File preset) override;
@@ -111,6 +114,8 @@ class FullInterface : public SynthSection, public AuthenticationSection::Listene
     void setPresetBrowserVisibility(bool visible, int current_tab) override;
     void setBankExporterVisibility(bool visible, int current_tab) override;
     void bankImported() override;
+    void easyModeChanged(bool easy_mode) override;
+    void setEasyMode(bool easy_mode);
 
     void effectsMoved() override;
     void modulationsScrolled() override;
@@ -163,6 +168,12 @@ class FullInterface : public SynthSection, public AuthenticationSection::Listene
     void toggleFilter2Zoom();
 
   private:
+    static constexpr int kEffectsTab = 1;
+
+    // The right rail (modulation list, source editor, voice settings) sits beside the SYNTH, MATRIX and
+    // SETTINGS pages. EFFECTS uses its space; EASY and full screen views hide it.
+    void setRightRailVisible(bool visible);
+
     bool wavetableEditorsInitialized() {
       for (int i = 0; i < vital::kNumOscillators; ++i) {
         if (wavetable_edits_[i] == nullptr)
@@ -184,6 +195,7 @@ class FullInterface : public SynthSection, public AuthenticationSection::Listene
 
     std::unique_ptr<HeaderSection> header_;
     std::unique_ptr<SynthesisInterface> synthesis_interface_;
+    std::unique_ptr<EasyInterface> easy_interface_;
     std::unique_ptr<MasterControlsInterface> master_controls_interface_;
     std::unique_ptr<ModulationInterface> modulation_interface_;
     std::unique_ptr<ModulationSourcesSection> modulation_sources_;
@@ -220,6 +232,8 @@ class FullInterface : public SynthSection, public AuthenticationSection::Listene
     bool animate_;
     bool enable_redo_background_;
     bool needs_download_;
+    // EASY hides advanced sections; they keep working, only their controls are out of view.
+    bool easy_mode_ = false;
     CriticalSection open_gl_critical_section_;
     OpenGLContext open_gl_context_;
     std::unique_ptr<Shaders> shaders_;

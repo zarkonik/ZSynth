@@ -95,8 +95,14 @@ class OscillatorSection : public SynthSection, public PresetSelector::Listener,
     void saveWavetable() override;
     void loadFile(const File& wavetable_file) override;
     File getCurrentFile() override { return current_file_; }
-    std::string getFileName() override { return wavetable_->getWavetable()->getName(); }
-    std::string getFileAuthor() override { return wavetable_->getWavetable()->getAuthor(); }
+    std::string getFileName() override {
+      vital::Wavetable* wavetable = wavetable_->getWavetable();
+      return wavetable ? wavetable->getName() : std::string();
+    }
+    std::string getFileAuthor() override {
+      vital::Wavetable* wavetable = wavetable_->getWavetable();
+      return wavetable ? wavetable->getAuthor() : std::string();
+    }
 
     int index() const { return index_; }
 
@@ -108,6 +114,7 @@ class OscillatorSection : public SynthSection, public PresetSelector::Listener,
 
   private:
     int getJointControlHeight();
+    int getControlsOffset();
     void showTtwtSettings();
     void setupSpectralMorph();
     void setupDistortion();

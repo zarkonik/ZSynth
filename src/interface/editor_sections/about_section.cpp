@@ -36,7 +36,7 @@ AboutSection::AboutSection(const String& name) : Overlay(name), body_(Shaders::k
   logo_ = std::make_unique<AppLogo>("logo");
   addOpenGlComponent(logo_.get());
 
-  name_text_ = std::make_unique<PlainTextComponent>("plugin name", "VIAL");
+  name_text_ = std::make_unique<PlainTextComponent>("plugin name", String(ProjectInfo::projectName).toUpperCase());
   addOpenGlComponent(name_text_.get());
   name_text_->setFontType(PlainTextComponent::kRegular);
   name_text_->setTextSize(40.0f);
@@ -45,6 +45,14 @@ AboutSection::AboutSection(const String& name) : Overlay(name), body_(Shaders::k
   addOpenGlComponent(version_text_.get());
   version_text_->setFontType(PlainTextComponent::kLight);
   version_text_->setTextSize(12.0f);
+
+  // Appropriate legal notices required by GPLv3 section 5d for interactive interfaces.
+  license_text_ = std::make_unique<PlainTextComponent>("license",
+      String("Engine (c) 2013-2019 Matt Tytel  -  ZSynth (c) 2026 ") + ProjectInfo::companyName +
+      "  -  GPLv3, no warranty");
+  addOpenGlComponent(license_text_.get());
+  license_text_->setFontType(PlainTextComponent::kLight);
+  license_text_->setTextSize(10.0f);
 
   check_for_updates_text_ = std::make_unique<PlainTextComponent>("Check for updates", String("Check for updates"));
   addOpenGlComponent(check_for_updates_text_.get());
@@ -176,8 +184,12 @@ void AboutSection::resized() {
     index++;
   }
 
+  license_text_->setColor(body_text.withMultipliedAlpha(0.7f));
+  license_text_->setBounds(info_rect.getX() + padding_x, size_button_quadruple_->getBottom() + padding_y,
+                           info_rect.getWidth() - 2 * padding_x, kLicenseTextHeight * size_ratio_);
+
   if (device_selector_) {
-    int y = size_button_quadruple_->getBottom() + padding_y;
+    int y = license_text_->getBottom() + padding_y;
     device_selector_->setBounds(info_rect.getX(), y,
                                 info_rect.getWidth(), info_rect.getBottom() - y);
   }
@@ -200,6 +212,7 @@ void AboutSection::resized() {
 
   name_text_->setTextSize(40.0f * size_ratio_);
   version_text_->setTextSize(12.0f * size_ratio_);
+  license_text_->setTextSize(10.0f * size_ratio_);
   check_for_updates_text_->setTextSize(14.0f * size_ratio_);
 
   Overlay::resized();

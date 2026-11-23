@@ -49,6 +49,7 @@ OpenGlComponent::OpenGlComponent(String name) : Component(name), only_bottom_cor
                                                 parent_(nullptr), skin_override_(Skin::kNone),
                                                 num_voices_readout_(nullptr) {
   background_color_ = Colours::transparentBlack;
+  setMouseClickGrabsKeyboardFocus(false);
 }
 
 OpenGlComponent::~OpenGlComponent() { }

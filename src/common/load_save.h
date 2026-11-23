@@ -121,6 +121,7 @@ class LoadSave {
     static bool authenticated();
     static int getOversamplingAmount();
     static float loadWindowSize();
+    static bool loadEasyMode();
     static String loadVersion();
     static String loadContentVersion();
     static void saveJsonToConfig(json config_state);
@@ -137,6 +138,7 @@ class LoadSave {
     static void saveDisplayHzFrequency(bool display_hz);
     static void saveAuthenticated(bool authenticated);
     static void saveWindowSize(float window_size);
+    static void saveEasyMode(bool easy_mode);
     static void saveMidiMapConfig(MidiManager* midi_manager);
     static void loadConfig(MidiManager* midi_manager, vital::StringLayout* layout = nullptr);
 
@@ -148,6 +150,9 @@ class LoadSave {
     static std::vector<std::string> getAdditionalFolders(const std::string& name);
 
     static File getDataDirectory();
+    // An installed Vital library, browsed read-only next to ZSynth's own data. Invalid File if none.
+    static File getVitalDataDirectory();
+    static bool isVitalLibraryFile(const File& file);
     static std::vector<File> getDirectories(const String& folder_name);
     static std::vector<File> getPresetDirectories();
     static std::vector<File> getWavetableDirectories();

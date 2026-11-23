@@ -165,6 +165,13 @@ HeaderSection::HeaderSection() : SynthSection("header_section"), tab_offset_(0) 
   tab_selector_->setNames({"SYNTH", "EFFECTS", "MATRIX", "SETTINGS"});
   tab_selector_->setScrollWheelEnabled(false);
 
+  // Not a synth parameter, so it is not registered with addButton.
+  easy_button_ = std::make_unique<OpenGlToggleButton>("easy_mode");
+  easy_button_->setText("EASY");
+  easy_button_->addListener(this);
+  addAndMakeVisible(easy_button_.get());
+  addOpenGlComponent(easy_button_->getGlComponent());
+
   synth_preset_selector_ = std::make_unique<SynthPresetSelector>();
   addSubSection(synth_preset_selector_.get());
   synth_preset_selector_->addListener(this);
@@ -257,7 +264,11 @@ void HeaderSection::resized() {
   view_spectrogram_->setBounds(oscilloscope_->getBounds());
   spectrogram_->setBounds(oscilloscope_->getBounds());
 
-  int tabs_width = preset_selector_x - component_padding - tab_offset_;
+  int easy_width = 1.4f * preset_selector_height;
+  int easy_x = preset_selector_x - 2 * preset_selector_height - component_padding - easy_width;
+  easy_button_->setBounds(easy_x, preset_selector_buffer, easy_width, preset_selector_height);
+
+  int tabs_width = easy_x - component_padding - tab_offset_;
   tab_selector_->setBounds(tab_offset_, 0, tabs_width, height);
   exit_temporary_button_->setBounds(tab_offset_, 0, height, height);
 
@@ -288,6 +299,10 @@ void HeaderSection::buttonClicked(Button* clicked_button) {
     for (Listener* listener : listeners_)
       listener->clearTemporaryTab(tab_selector_->getValue());
     setTemporaryTab("");
+  }
+  else if (clicked_button == easy_button_.get()) {
+    for (Listener* listener : listeners_)
+      listener->easyModeChanged(easy_button_->getToggleState());
   }
   else if (clicked_button == view_spectrogram_.get()) {
     bool view_spectrogram = view_spectrogram_->getToggleState();
@@ -334,9 +349,22 @@ void HeaderSection::save(File preset) {
   synth_preset_selector_->setModified(false);
 }
 
+int HeaderSection::getTabIndex() const {
+  return static_cast<int>(tab_selector_->getValue());
+}
+
+void HeaderSection::setEasyMode(bool easy_mode) {
+  easy_mode_ = easy_mode;
+  easy_button_->setToggleState(easy_mode, dontSendNotification);
+
+  // The EASY page is a single screen, so it has no tabs.
+  tab_selector_->setVisible(!easy_mode && !exit_temporary_button_->isVisible());
+  repaintBackground();
+}
+
 void HeaderSection::setTemporaryTab(String name) {
   temporary_tab_->setText(name);
-  tab_selector_->setVisible(name.isEmpty());
+  tab_selector_->setVisible(name.isEmpty() && !easy_mode_);
   exit_temporary_button_->setVisible(!name.isEmpty());
   repaint();
   repaintBackground();

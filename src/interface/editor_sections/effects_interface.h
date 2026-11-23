@@ -59,6 +59,8 @@ class EffectsViewport : public Viewport {
 class EffectsInterface : public SynthSection, public DragDropEffectOrder::Listener,
                          public ScrollBar::Listener, EffectsViewport::Listener {
   public:
+    static constexpr int kEffectColumns = 2;
+
     class Listener {
       public:
         virtual ~Listener() { }

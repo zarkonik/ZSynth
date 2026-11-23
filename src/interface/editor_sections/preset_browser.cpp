@@ -239,7 +239,8 @@ void PresetList::menuClick(const MouseEvent& e) {
     options.addItem(kOpenFileLocation, "Open File Location");
 
     File preset = filtered_presets_[click_preset_];
-    if (preset.exists() && preset.hasWriteAccess()) {
+    // Presets from an installed Vital library are read-only from ZSynth.
+    if (preset.exists() && preset.hasWriteAccess() && !LoadSave::isVitalLibraryFile(preset)) {
       options.addItem(kRename, "Rename");
       options.addItem(kDelete, "Delete");
     }
@@ -935,13 +936,15 @@ void PresetBrowser::jumpToPreset(int indices) {
   if (parent.exists()) {
     Array<File> presets;
     parent.findChildFiles(presets, File::findFiles, false, vital::kPresetExtensionsList);
+    if (presets.isEmpty())
+      return;
     presets.sort(kFileSorter);
     int index = presets.indexOf(external_preset_);
     index = (index + indices + presets.size()) % presets.size();
 
     File new_preset = presets[index];
-    loadFromFile(new_preset);
-    externalPresetLoaded(new_preset);
+    if (loadFromFile(new_preset))
+      externalPresetLoaded(new_preset);
   }
   else
     preset_list_->shiftSelectedPreset(indices);

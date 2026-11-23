@@ -27,6 +27,7 @@
 #include "modulation_sources_section.cpp"
 #include "modulation_overview_section.cpp"
 #include "effects_strip_section.cpp"
+#include "easy_interface.cpp"
 #include "distortion_section.cpp"
 #include "master_controls_interface.cpp"
 #include "bank_exporter.cpp"

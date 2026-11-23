@@ -53,7 +53,8 @@ class OpenGlDeviceSelector : public OpenGlAutoImageComponent<AudioDeviceSelector
 class AboutSection : public Overlay {
   public:
     static constexpr int kInfoWidth = 430;
-    static constexpr int kBasicInfoHeight = 250;
+    static constexpr int kBasicInfoHeight = 280;
+    static constexpr int kLicenseTextHeight = 16;
     static constexpr int kPaddingX = 25;
     static constexpr int kPaddingY = 15;
     static constexpr int kButtonHeight = 30;
@@ -103,6 +104,7 @@ class AboutSection : public Overlay {
     std::unique_ptr<AppLogo> logo_;
     std::unique_ptr<PlainTextComponent> name_text_;
     std::unique_ptr<PlainTextComponent> version_text_;
+    std::unique_ptr<PlainTextComponent> license_text_;
     std::unique_ptr<PlainTextComponent> check_updates_text_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AboutSection)

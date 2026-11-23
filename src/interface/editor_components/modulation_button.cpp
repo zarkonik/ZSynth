@@ -24,7 +24,8 @@
 
 ModulationButton::ModulationButton(String name) : PlainShapeComponent(std::move(name)), parent_(nullptr),
                                                   mouse_state_(kNone), selected_(false), connect_right_(false),
-                                                  draw_border_(false), active_modulation_(false), font_size_(12.0f),
+                                                  draw_border_(false), horizontal_layout_(false),
+                                                  active_modulation_(false), font_size_(12.0f),
                                                   show_drag_drop_(false), drag_drop_alpha_(0.0f) {
   setWantsKeyboardFocus(true);
   Path shape = Paths::dragDropArrows();
@@ -60,6 +61,13 @@ Rectangle<int> ModulationButton::getModulationAmountBounds(int index, int total)
   int x = all_bounds.getX() + (all_bounds.getWidth() * column) / columns;
   int right = all_bounds.getX() + (all_bounds.getWidth() * (column + 1)) / columns;
   int width = right - x;
+  if (horizontal_layout_) {
+    // Rows fill top to bottom and the block is centered vertically in the chip.
+    int rows = (total + columns - 1) / columns;
+    int top = all_bounds.getCentreY() - (rows * width) / 2;
+    return Rectangle<int>(x, top + row * width, width, width);
+  }
+
   int y = all_bounds.getY() + all_bounds.getHeight() - width * (row + 1);
   return Rectangle<int>(x, y, width, width);
 }
@@ -80,6 +88,15 @@ Rectangle<int> ModulationButton::getModulationAreaBounds() {
   int widget_margin = 0;
   if (parent)
     widget_margin = parent->findValue(Skin::kWidgetMargin);
+
+  if (horizontal_layout_) {
+    int meter_right = getMeterBounds().getRight();
+    int area_x = meter_right + (getWidth() - meter_right) * kHorizontalTextRatio;
+    int widget_width = getWidth() - widget_margin - area_x;
+    widget_width = (widget_width / kModulationKnobColumns) * kModulationKnobColumns;
+    return Rectangle<int>(getWidth() - widget_margin - widget_width, widget_margin,
+                          widget_width, getHeight() - 2 * widget_margin);
+  }
 
   int width = getWidth() - getMeterBounds().getRight();
   int height = getHeight();
@@ -137,9 +154,18 @@ void ModulationButton::paintBackground(Graphics& g) {
   if (text.isEmpty())
     text = ModulationMatrix::getUiSourceDisplayName(getName());
 
-  int font_area_height = kFontAreaHeightRatio * width;
-  g.drawText(text, meter_bounds.getRight(), 0, width - meter_bounds.getRight(),
-             font_area_height, Justification::centred);
+  if (horizontal_layout_) {
+    // The label only gives up the right side once there are connection knobs to show there.
+    int text_x = meter_bounds.getRight() + font_size_ * 0.6f;
+    int text_right = hasAnyModulation() ? getModulationAreaBounds().getX() : width - font_size_ * 0.3f;
+    int text_width = text_right - text_x;
+    g.drawText(text, text_x, 0, text_width, height, Justification::centredLeft);
+  }
+  else {
+    int font_area_height = kFontAreaHeightRatio * width;
+    g.drawText(text, meter_bounds.getRight(), 0, width - meter_bounds.getRight(),
+               font_area_height, Justification::centred);
+  }
 
   if (connect_right_ && !selected_) {
     int shadow_width = width * kShadowArea;
@@ -161,6 +187,12 @@ void ModulationButton::resized() {
   static constexpr float kBorder = 0.2f;
 
   PlainShapeComponent::resized();
+  if (horizontal_layout_) {
+    Rectangle<int> area = getModulationAreaBounds();
+    drag_drop_area_.setBounds(area.reduced(area.getHeight() * kBorder));
+    return;
+  }
+
   Rectangle<float> meter_bounds = getMeterBounds().toFloat();
   int left = meter_bounds.getRight();
   int width = getWidth() - left;

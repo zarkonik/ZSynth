@@ -35,6 +35,7 @@ SynthGuiData::SynthGuiData(SynthBase* synth_base) : synth(synth_base) {
 SynthGuiInterface::SynthGuiInterface(SynthBase* synth, bool use_gui) : synth_(synth) { }
 SynthGuiInterface::~SynthGuiInterface() { }
 void SynthGuiInterface::updateFullGui() { }
+std::unique_ptr<ScopedLock> SynthGuiInterface::getScopedRenderLock() { return nullptr; }
 void SynthGuiInterface::updateGuiControl(const std::string& name, vital::mono_float value) { }
 vital::mono_float SynthGuiInterface::getControlValue(const std::string& name) { return 0.0f; }
 void SynthGuiInterface::connectModulation(std::string source, std::string destination) { }
@@ -67,10 +68,17 @@ SynthGuiInterface::SynthGuiInterface(SynthBase* synth, bool use_gui) : synth_(sy
 
 SynthGuiInterface::~SynthGuiInterface() { }
 
+std::unique_ptr<ScopedLock> SynthGuiInterface::getScopedRenderLock() {
+  if (gui_ == nullptr)
+    return nullptr;
+  return std::make_unique<ScopedLock>(gui_->getOpenGlCriticalSection());
+}
+
 void SynthGuiInterface::updateFullGui() {
   if (gui_ == nullptr)
     return;
 
+  auto render_lock = getScopedRenderLock();
   gui_->setAllValues(synth_->getControls());
   gui_->reset();
 }

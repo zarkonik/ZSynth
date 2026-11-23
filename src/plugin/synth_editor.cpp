@@ -26,6 +26,8 @@ SynthEditor::SynthEditor(SynthPlugin& synth) :
   static constexpr int kHeightBuffer = 50;
   
   setLookAndFeel(DefaultLookAndFeel::instance());
+  setWantsKeyboardFocus(false);
+  setMouseClickGrabsKeyboardFocus(false);
 
   Authentication::create();
   gui_->reset();
@@ -55,6 +57,20 @@ SynthEditor::SynthEditor(SynthPlugin& synth) :
 void SynthEditor::resized() {
   AudioProcessorEditor::resized();
   gui_->setBounds(getLocalBounds());
+}
+
+void SynthEditor::parentHierarchyChanged() {
+  AudioProcessorEditor::parentHierarchyChanged();
+
+  // The format wrapper owns the native window, not this editor. In VST3 it brings
+  // itself to the front with keyboard focus before a child's mouseDown is called.
+  // Apply the policy to the hosting JUCE containers too, for every control/format.
+  // TextEditors can still request keyboard focus when the user starts typing.
+  for (Component* wrapper = getParentComponent(); wrapper != nullptr; wrapper = wrapper->getParentComponent()) {
+    wrapper->setWantsKeyboardFocus(false);
+    wrapper->setMouseClickGrabsKeyboardFocus(false);
+    wrapper->setBroughtToFrontOnMouseClick(false);
+  }
 }
 
 void SynthEditor::setScaleFactor(float newScale) {

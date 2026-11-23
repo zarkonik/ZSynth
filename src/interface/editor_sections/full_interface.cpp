@@ -21,6 +21,7 @@
 #include "bend_section.h"
 #include "delete_section.h"
 #include "download_section.h"
+#include "easy_interface.h"
 #include "expired_section.h"
 #include "extra_mod_section.h"
 #include "skin.h"
@@ -130,6 +131,15 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   modulation_matrix_->setVisible(false);
   modulation_matrix_->addListener(this);
   createModulationSliders(synth_data->mono_modulations, synth_data->poly_modulations);
+
+  // Created after the modulation manager, so ADVANCED controls stay the ones modulation is drawn on.
+  easy_interface_ = std::make_unique<EasyInterface>(synth_data);
+  addSubSection(easy_interface_.get());
+  easy_interface_->setVisible(false);
+  if (synthesis_interface_) {
+    easy_interface_->setOscillatorSections(synthesis_interface_->getOscillatorSection(0),
+                                           synthesis_interface_->getOscillatorSection(1));
+  }
 
   preset_browser_ = std::make_unique<PresetBrowser>();
   addSubSection(preset_browser_.get());
@@ -244,6 +254,7 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   setAllValues(synth_data->controls);
   setOpaque(true);
   setSkinValues(default_skin, true);
+  setEasyMode(LoadSave::loadEasyMode());
 
   needs_download_ = UpdateMemory::getInstance()->incrementChecker();
 
@@ -464,10 +475,12 @@ void FullInterface::resized() {
   int extra_mod_x = left + voice_padding;
   extra_mod_section_->setBounds(extra_mod_x, body_y, mod_width, body_height - knob_section_height - padding);
   bend_section_->setBounds(extra_mod_x, body_y + body_height - knob_section_height, mod_width, knob_section_height);
-  modulation_sources_->setBounds(extra_mod_section_->getRight() + padding, body_y, mod_width, body_height);
+  // Sources are wider chips so the label and the connection amount knobs sit side by side.
+  int sources_width = 1.6f * mod_width;
+  modulation_sources_->setBounds(extra_mod_section_->getRight() + padding, body_y, sources_width, body_height);
 
   // Center: oscillators and filters, or the page picked in the header.
-  int section_one_width = 350 * ratio;
+  int section_one_width = 330 * ratio;
   int audio_width = 2 * section_one_width + padding;
   int main_x = modulation_sources_->getRight() + voice_padding;
   int effects_strip_height = 1.4f * getTitleWidth();
@@ -479,7 +492,8 @@ void FullInterface::resized() {
 
   if (synthesis_interface_)
     synthesis_interface_->setBounds(main_bounds);
-  effects_interface_->setBounds(main_bounds.withRight(main_bounds.getRight() + voice_padding));
+  // EFFECTS also takes the right rail's space, so two effects fit side by side.
+  effects_interface_->setBounds(main_bounds.withRight(left + width));
   modulation_matrix_->setBounds(main_bounds);
 
   // Right rail: active modulations, editor for the selected source, voice settings at the bottom.
@@ -503,6 +517,8 @@ void FullInterface::resized() {
   int voice_width = modulation_interface_->getWidth() - portamento_width - padding;
   voice_section_->setBounds(right_x, voice_y, voice_width, knob_section_height);
 
+  easy_interface_->setBounds(left + voice_padding, body_y, width - 2 * voice_padding, body_height);
+
   about_section_->setBounds(bounds);
   update_check_section_->setBounds(bounds);
   save_section_->setBounds(bounds);
@@ -511,6 +527,8 @@ void FullInterface::resized() {
 
   Rectangle<int> browse_bounds(main_bounds.getX(), main_bounds.getY(),
                                width - main_bounds.getX(), main_bounds.getHeight());
+  if (easy_mode_)
+    browse_bounds = easy_interface_->getBounds();
   preset_browser_->setBounds(browse_bounds);
   bank_exporter_->setBounds(browse_bounds);
   SynthSection::resized();
@@ -600,6 +618,14 @@ void FullInterface::setAllValues(vital::control_map& controls) {
   setting_all_values_ = false;
 }
 
+void FullInterface::setValue(const std::string& name, vital::mono_float value, NotificationType notification) {
+  ScopedLock lock(open_gl_critical_section_);
+  // Duplicate EASY controls are not in this section's merged lookup, so update them too.
+  SynthSection::setValue(name, value, notification);
+  if (easy_interface_)
+    easy_interface_->setValue(name, value, notification);
+}
+
 void FullInterface::setWavetableNames() {
   for (int i = 0; i < vital::kNumOscillators; ++i) {
     if (wavetable_edits_[i])
@@ -674,13 +700,16 @@ void FullInterface::deleteRequested(File preset) {
 void FullInterface::tabSelected(int index) {
   ScopedLock lock(open_gl_critical_section_);
   bool make_visible = !preset_browser_->isVisible() && !bank_exporter_->isVisible();
+  bool show_advanced = make_visible && !easy_mode_;
 
   if (synthesis_interface_)
-    synthesis_interface_->setVisible(index == 0 && make_visible);
+    synthesis_interface_->setVisible(index == 0 && show_advanced);
 
-  effects_interface_->setVisible(index == 1 && make_visible);
-  modulation_matrix_->setVisible(index == 2 && make_visible);
-  master_controls_interface_->setVisible(index == 3 && make_visible);
+  effects_interface_->setVisible(index == kEffectsTab && show_advanced);
+  modulation_matrix_->setVisible(index == 2 && show_advanced);
+  master_controls_interface_->setVisible(index == 3 && show_advanced);
+  easy_interface_->setVisible(make_visible && easy_mode_);
+  setRightRailVisible(make_visible);
   modulation_manager_->setModulationAmounts();
   modulation_manager_->resized();
   modulation_manager_->setVisibleMeterBounds();
@@ -692,21 +721,21 @@ void FullInterface::clearTemporaryTab(int current_tab) {
   ScopedLock lock(open_gl_critical_section_);
   preset_browser_->setVisible(false);
   bank_exporter_->setVisible(false);
-  modulation_interface_->setVisible(true);
-  modulation_overview_->setVisible(true);
-  portamento_section_->setVisible(true);
-  voice_section_->setVisible(true);
   tabSelected(current_tab);
+}
+
+void FullInterface::setRightRailVisible(bool visible) {
+  bool show = visible && !easy_mode_ && header_->getTabIndex() != kEffectsTab;
+  modulation_interface_->setVisible(show);
+  modulation_overview_->setVisible(show);
+  voice_section_->setVisible(show);
+  portamento_section_->setVisible(show);
 }
 
 void FullInterface::setPresetBrowserVisibility(bool visible, int current_tab) {
   ScopedLock lock(open_gl_critical_section_);
   preset_browser_->setVisible(visible);
-  modulation_interface_->setVisible(!visible);
-  modulation_overview_->setVisible(!visible);
-  portamento_section_->setVisible(!visible);
-  voice_section_->setVisible(!visible);
-  synthesis_interface_->setVisible(!visible);
+  synthesis_interface_->setVisible(!visible && !easy_mode_);
 
   if (visible) {
     tabSelected(-1);
@@ -724,11 +753,7 @@ void FullInterface::setPresetBrowserVisibility(bool visible, int current_tab) {
 void FullInterface::setBankExporterVisibility(bool visible, int current_tab) {
   ScopedLock lock(open_gl_critical_section_);
   bank_exporter_->setVisible(visible);
-  modulation_interface_->setVisible(!visible);
-  modulation_overview_->setVisible(!visible);
-  portamento_section_->setVisible(!visible);
-  voice_section_->setVisible(!visible);
-  synthesis_interface_->setVisible(!visible);
+  synthesis_interface_->setVisible(!visible && !easy_mode_);
 
   if (visible) {
     tabSelected(-1);
@@ -744,6 +769,37 @@ void FullInterface::setBankExporterVisibility(bool visible, int current_tab) {
 
 void FullInterface::bankImported() {
   preset_browser_->loadPresets();
+}
+
+void FullInterface::easyModeChanged(bool easy_mode) {
+  LoadSave::saveEasyMode(easy_mode);
+  setEasyMode(easy_mode);
+}
+
+void FullInterface::setEasyMode(bool easy_mode) {
+  ScopedLock lock(open_gl_critical_section_);
+  easy_mode_ = easy_mode;
+
+  header_->setEasyMode(easy_mode);
+
+  // EASY shows only the header and the EASY page; everything else belongs to ADVANCED.
+  // The right rail follows in tabSelected below.
+  bool show_advanced = !easy_mode;
+  extra_mod_section_->setVisible(show_advanced);
+  bend_section_->setVisible(show_advanced);
+  modulation_sources_->setVisible(show_advanced);
+  effects_strip_->setVisible(show_advanced);
+
+  // Both views drive the same parameters, so the one becoming visible may show stale values.
+  SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
+  if (parent) {
+    vital::control_map controls = parent->getSynth()->getControls();
+    setAllValues(controls);
+    reset();
+  }
+
+  resized();
+  tabSelected(header_->getTabIndex());
 }
 
 void FullInterface::effectsMoved() {
@@ -791,15 +847,13 @@ void FullInterface::showFullScreenSection(SynthSection* full_screen) {
   bool show_rest = full_screen == nullptr;
   header_->setVisible(show_rest);
   synthesis_interface_->setVisible(show_rest);
-  modulation_interface_->setVisible(show_rest);
-  modulation_sources_->setVisible(show_rest);
-  modulation_overview_->setVisible(show_rest);
-  effects_strip_->setVisible(show_rest);
-  extra_mod_section_->setVisible(show_rest);
+  bool show_advanced = show_rest && !easy_mode_;
+  modulation_sources_->setVisible(show_advanced);
+  effects_strip_->setVisible(show_advanced);
+  extra_mod_section_->setVisible(show_advanced);
+  bend_section_->setVisible(show_advanced);
   modulation_manager_->setVisible(show_rest);
-  voice_section_->setVisible(show_rest);
-  bend_section_->setVisible(show_rest);
-  portamento_section_->setVisible(show_rest);
+  setRightRailVisible(show_rest);
   redoBackground();
 }
 
@@ -814,15 +868,13 @@ void FullInterface::showWavetableEditSection(int index) {
   bool show_rest = index < 0;
   header_->setVisible(show_rest);
   synthesis_interface_->setVisible(show_rest);
-  modulation_interface_->setVisible(show_rest);
-  modulation_sources_->setVisible(show_rest);
-  modulation_overview_->setVisible(show_rest);
-  effects_strip_->setVisible(show_rest);
-  extra_mod_section_->setVisible(show_rest);
+  bool show_advanced = show_rest && !easy_mode_;
+  modulation_sources_->setVisible(show_advanced);
+  effects_strip_->setVisible(show_advanced);
+  extra_mod_section_->setVisible(show_advanced);
+  bend_section_->setVisible(show_advanced);
   modulation_manager_->setVisible(show_rest);
-  voice_section_->setVisible(show_rest);
-  bend_section_->setVisible(show_rest);
-  portamento_section_->setVisible(show_rest);
+  setRightRailVisible(show_rest);
   redoBackground();
 }
 
@@ -858,21 +910,26 @@ void FullInterface::hideWavetableEditSection() {
 }
 
 void FullInterface::loadWavetableFile(int index, const File& wavetable) {
+  // EASY has its own wavetable display; the ADVANCED display's loading flag does not protect it.
+  ScopedLock lock(open_gl_critical_section_);
   if (wavetable_edits_[index])
     wavetable_edits_[index]->loadFile(wavetable);
 }
 
 void FullInterface::loadWavetable(int index, json& wavetable_data) {
+  ScopedLock lock(open_gl_critical_section_);
   if (wavetable_edits_[index])
     wavetable_edits_[index]->loadWavetable(wavetable_data);
 }
 
 void FullInterface::loadDefaultWavetable(int index) {
+  ScopedLock lock(open_gl_critical_section_);
   if (wavetable_edits_[index])
     wavetable_edits_[index]->loadDefaultWavetable();
 }
 
 void FullInterface::resynthesizeToWavetable(int index) {
+  ScopedLock lock(open_gl_critical_section_);
   if (wavetable_edits_[index])
     wavetable_edits_[index]->resynthesizeToWavetable();
 }
@@ -907,6 +964,7 @@ json FullInterface::getWavetableJson(int index) {
 
 bool FullInterface::loadAudioAsWavetable(int index, const String& name, InputStream* audio_stream,
                                          WavetableCreator::AudioFileLoadStyle style) {
+  ScopedLock lock(open_gl_critical_section_);
   if (wavetable_edits_[index])
     return wavetable_edits_[index]->loadAudioAsWavetable(name, audio_stream, style);
 
@@ -969,6 +1027,8 @@ void FullInterface::modulationChanged() {
     modulation_sources_->checkNumShown();
   if (modulation_overview_)
     modulation_overview_->updateModulations();
+  if (easy_interface_)
+    easy_interface_->updateModulations();
   if (modulation_manager_)
     modulation_manager_->reset();
 }
@@ -978,6 +1038,8 @@ void FullInterface::modulationValueChanged(int index) {
     modulation_matrix_->updateModulationValue(index);
   if (modulation_overview_)
     modulation_overview_->updateModulations();
+  if (easy_interface_)
+    easy_interface_->updateModulations();
   if (modulation_manager_)
     modulation_manager_->setModulationAmounts();
 }

@@ -330,6 +330,8 @@ void SynthBase::loadTuningFile(const File& file) {
 }
 
 void SynthBase::loadInitPreset() {
+  SynthGuiInterface* gui_interface = getGuiInterface();
+  auto render_lock = gui_interface ? gui_interface->getScopedRenderLock() : nullptr;
   pauseProcessing(true);
   engine_->allSoundsOff();
   initEngine();
@@ -338,6 +340,10 @@ void SynthBase::loadInitPreset() {
 }
 
 bool SynthBase::loadFromJson(const json& data) {
+  // Suspending audio does not stop OpenGL from reading wavetable and LFO data.
+  // Keep the renderer out until all preset data has been replaced, including on failure.
+  SynthGuiInterface* gui_interface = getGuiInterface();
+  auto render_lock = gui_interface ? gui_interface->getScopedRenderLock() : nullptr;
   pauseProcessing(true);
   engine_->allSoundsOff();
   try {
@@ -345,20 +351,24 @@ bool SynthBase::loadFromJson(const json& data) {
     pauseProcessing(false);
     return result;
   }
-  catch (const json::exception& e) {
+  catch (...) {
     pauseProcessing(false);
-    throw e;
+    throw;
   }
 }
 
 bool SynthBase::loadFromFile(File preset, std::string& error) {
   if (!preset.exists())
     return false;
+
+  // Publish the new preset and refresh both views before rendering resumes.
+  SynthGuiInterface* gui_interface = getGuiInterface();
+  auto render_lock = gui_interface ? gui_interface->getScopedRenderLock() : nullptr;
   
   try {
     json parsed_json_state = json::parse(preset.loadFileAsString().toStdString(), nullptr);
     if (!loadFromJson(parsed_json_state)) {
-      error = "Preset was created with a newer version.";
+      error = "Preset was created with a newer version of ZSynth.";
       return false;
     }
 
@@ -371,7 +381,6 @@ bool SynthBase::loadFromFile(File preset, std::string& error) {
   
   setPresetName(preset.getFileNameWithoutExtension());
 
-  SynthGuiInterface* gui_interface = getGuiInterface();
   if (gui_interface) {
     gui_interface->updateFullGui();
     gui_interface->notifyFresh();
@@ -567,7 +576,8 @@ bool SynthBase::saveToFile(File preset) {
 }
 
 bool SynthBase::saveToActiveFile() {
-  if (!active_file_.exists() || !active_file_.hasWriteAccess())
+  // Never write into an installed Vital library; callers fall back to Save As.
+  if (!active_file_.exists() || !active_file_.hasWriteAccess() || LoadSave::isVitalLibraryFile(active_file_))
     return false;
 
   return saveToFile(active_file_);

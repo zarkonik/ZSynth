@@ -543,6 +543,12 @@ int OscillatorSection::getJointControlHeight() {
   return getKnobSectionHeight() - label_height - 3 * widget_margin;
 }
 
+int OscillatorSection::getControlsOffset() {
+  // When the section is taller than standard, the side columns keep their standard layout centered vertically.
+  int standard_height = 2 * getKnobSectionHeight() - findValue(Skin::kWidgetMargin);
+  return std::max(0, (getHeight() - standard_height) / 2);
+}
+
 void OscillatorSection::setSkinValues(const Skin& skin, bool top_level) {
   SynthSection::setSkinValues(skin, top_level);
   float horizontal_angle = skin.getValue(Skin::kWavetableHorizontalAngle);
@@ -585,14 +591,15 @@ void OscillatorSection::paintBackground(Graphics& g) {
   int knob_section_height = getKnobSectionHeight();
   int top_row_width = level_pan_width - 2 * widget_margin;
   int section2_x = getWidth() - 2 * top_row_width - 2 * widget_margin;
-  int top_row_y = widget_margin;
+  int controls_offset = getControlsOffset();
+  int top_row_y = widget_margin + controls_offset;
   int top_row_height = std::min(level_->getY() - top_row_y, getJointControlHeight());
   int phase_x = section2_x + top_row_width + widget_margin;
   int unison_x = section2_x;
 
   g.setColour(findColour(Skin::kTextComponentBackground, true));
   int label_rounding = findValue(Skin::kLabelBackgroundRounding);
-  int morph_y = getHeight() - knob_section_height + widget_margin;
+  int morph_y = getHeight() - controls_offset - knob_section_height + widget_margin;
   Rectangle<int> spectral_normal_bounds(spectral_morph_amount_->getX(), morph_y,
                                         spectral_morph_amount_->getWidth(), knob_section_height - 2 * widget_margin);
   g.fillRoundedRectangle(getLabelBackgroundBounds(spectral_normal_bounds, false).toFloat(), label_rounding);
@@ -644,11 +651,13 @@ void OscillatorSection::resized() {
   if (distortion_phase_->isVisible())
     wave_section_height -= slider_width - slider_overlap - overlap_with_space;
 
+  int controls_offset = getControlsOffset();
+  int controls_bottom = getHeight() - controls_offset;
   int level_pan_x = title_width;
   int level_pan_width = getWidth() * kSectionWidthRatio;
   int top_row_width = level_pan_width - 2 * widget_margin;
-  int knob_y = getHeight() - label_height - widget_margin - knob_section_height;
-  int big_knob_height = getHeight() - knob_y;
+  int knob_y = controls_bottom - label_height - widget_margin - knob_section_height;
+  int big_knob_height = controls_bottom - knob_y;
   placeKnobsInArea(Rectangle<int>(level_pan_x, knob_y, level_pan_width, knob_section_height),
                    { level_.get(), pan_.get() });
 
@@ -667,8 +676,8 @@ void OscillatorSection::resized() {
   int edit_x = wavetable_->getRight() - text_height;
   edit_button_->setBounds(edit_x, widget_margin + wave_section_height - text_height, text_height, text_height);
 
-  int top_row_y = widget_margin;
-  int text_section_height = std::min(knob_y - widget_margin, getJointControlHeight());
+  int top_row_y = widget_margin + controls_offset;
+  int text_section_height = std::min(knob_y - top_row_y, getJointControlHeight());
   placeJointControls(title_width + widget_margin, top_row_y, level_pan_width - 2 * widget_margin, text_section_height,
                      transpose_.get(), tune_.get(), transpose_quantize_button_.get());
 
@@ -685,7 +694,7 @@ void OscillatorSection::resized() {
   placeKnobsInArea(Rectangle<int>(section2_x - widget_margin, knob_y, section2_width + widget_margin, big_knob_height),
                    { spectral_morph_amount_.get(), distortion_amount_.get() });
 
-  int morph_y = getHeight() - knob_section_height + widget_margin;
+  int morph_y = getHeight() - controls_offset - knob_section_height + widget_margin;
   Rectangle<int> spectral_normal_bounds(spectral_morph_amount_->getX(), morph_y,
                                         spectral_morph_amount_->getWidth(), knob_section_height - 2 * widget_margin);
   Rectangle<int> spectral_label_bounds = getLabelBackgroundBounds(spectral_normal_bounds);
@@ -718,7 +727,7 @@ void OscillatorSection::resized() {
                                wavetable_->getWidth() + 2 * widget_margin, slider_width);
 
   int destination_x = level_pan_x + widget_margin;
-  int destination_y = getHeight() - label_height - widget_margin;
+  int destination_y = controls_bottom - label_height - widget_margin;
   destination_selector_->setBounds(destination_x, destination_y, top_row_width, label_height);
   destination_text_->setBounds(destination_selector_->getBounds());
   destination_text_->setTextSize(label_text_height);

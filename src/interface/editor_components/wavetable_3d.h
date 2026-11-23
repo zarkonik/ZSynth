@@ -143,8 +143,9 @@ class Wavetable3d : public OpenGlComponent, public AudioFileDropSource {
 
     void addListener(Listener* listener) { listeners_.push_back(listener); }
     void setLoadingWavetable(bool loading) { loading_wavetable_ = loading; }
+    void invalidateWaveform() { last_spectral_morph_type_ = vital::SynthOscillator::kNumSpectralMorphTypes; }
     void setDirty() { last_spectral_morph_type_ = -1; }
-    vital::Wavetable* getWavetable() { return wavetable_; }
+    vital::Wavetable* getWavetable();
 
   private:
     bool updateRenderValues();

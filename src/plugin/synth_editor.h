@@ -28,6 +28,7 @@ class SynthEditor : public AudioProcessorEditor, public SynthGuiInterface {
 
     void paint(Graphics&) override { }
     void resized() override;
+    void parentHierarchyChanged() override;
     void setScaleFactor(float newScale) override;
 
     void updateFullGui() override;

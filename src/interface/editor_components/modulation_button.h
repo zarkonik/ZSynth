@@ -32,6 +32,7 @@ class ModulationButton : public PlainShapeComponent {
     static constexpr int kModulationKnobRows = 2;
     static constexpr int kMaxModulationKnobs = kModulationKnobRows * kModulationKnobColumns;
     static constexpr float kMeterAreaRatio = 0.05f;
+    static constexpr float kHorizontalTextRatio = 0.5f;
 
     enum MenuId {
       kCancel = 0,
@@ -95,6 +96,8 @@ class ModulationButton : public PlainShapeComponent {
     Rectangle<int> getMeterBounds();
     void setConnectRight(bool connect) { connect_right_ = connect; repaint(); }
     void setDrawBorder(bool border) { draw_border_ = border; repaint(); }
+    // Compact chip: label centered on the left, connection amount knobs on the right.
+    void setHorizontalLayout(bool horizontal) { horizontal_layout_ = horizontal; repaint(); }
     void overrideText(String text) { text_override_ = std::move(text); repaint(); }
 
   private:
@@ -107,6 +110,7 @@ class ModulationButton : public PlainShapeComponent {
     bool selected_;
     bool connect_right_;
     bool draw_border_;
+    bool horizontal_layout_;
     bool active_modulation_;
     OpenGlImageComponent drag_drop_;
     Component drag_drop_area_;

@@ -138,6 +138,7 @@ json LoadSave::stateToJson(SynthBase* synth, const CriticalSection& critical_sec
 
   json data;
   data["synth_version"] = ProjectInfo::versionString;
+  data["zsynth_version"] = vital::kZSynthVersion;
   data["preset_name"] = synth->getPresetName().toStdString();
   data["author"] = synth->getAuthor().toStdString();
   data["comments"] = synth->getComments().toStdString();
@@ -1026,11 +1027,15 @@ json LoadSave::updateFromOldVersion(json state) {
 
 bool LoadSave::jsonToState(SynthBase* synth, std::map<std::string, String>& save_info, json data) {
   std::string version = data["synth_version"];
-  
-  int compare_feature_versions = compareFeatureVersionStrings(version, ProjectInfo::versionString);
-  if (compare_feature_versions > 0)
-    return false;
-  
+
+  // Only presets from a newer ZSynth are refused. Presets from Vital releases newer than this engine
+  // load best effort: settings the engine doesn't know are skipped.
+  if (data.count("zsynth_version") && data["zsynth_version"].is_string()) {
+    std::string zsynth_version = data["zsynth_version"];
+    if (compareFeatureVersionStrings(zsynth_version, vital::kZSynthVersion) > 0)
+      return false;
+  }
+
   int compare_versions = compareVersionStrings(version, ProjectInfo::versionString);
   if (compare_versions < 0 || data["settings"].count("sub_octave"))
     data = updateFromOldVersion(data);
@@ -1343,6 +1348,12 @@ void LoadSave::saveWindowSize(float window_size) {
   saveJsonToConfig(data);
 }
 
+void LoadSave::saveEasyMode(bool easy_mode) {
+  json data = getConfigJson();
+  data["easy_mode"] = easy_mode;
+  saveJsonToConfig(data);
+}
+
 void LoadSave::saveLayoutConfig(vital::StringLayout* layout) {
   std::wstring chromatic_layout;
   wchar_t up_key;
@@ -1641,6 +1652,15 @@ float LoadSave::loadWindowSize() {
   return std::max<float>(kMinWindowSize, data["window_size"]);
 }
 
+bool LoadSave::loadEasyMode() {
+  // New users start in EASY; the interface shows the essentials until they switch to ADVANCED.
+  json data = getConfigJson();
+  if (!data.count("easy_mode") || !data["easy_mode"].is_boolean())
+    return true;
+
+  return data["easy_mode"];
+}
+
 String LoadSave::loadVersion() {
   json data = getConfigJson();
 
@@ -1758,20 +1778,69 @@ File LoadSave::getDataDirectory() {
   return directory;
 }
 
+File LoadSave::getVitalDataDirectory() {
+  File directory;
+
+#if defined(JUCE_DATA_STRUCTURES_H_INCLUDED)
+  // Vital remembers a library moved by the user in its own config file.
+  PropertiesFile::Options config_options;
+  config_options.applicationName = "Vital";
+  config_options.osxLibrarySubFolder = "Application Support";
+  config_options.filenameSuffix = "config";
+#ifdef LINUX
+  config_options.folderName = ".vital";
+#else
+  config_options.folderName = "vital";
+#endif
+
+  File config_file = config_options.getDefaultFile();
+  if (config_file.existsAsFile()) {
+    json data = json::parse(config_file.loadFileAsString().toStdString(), nullptr, false);
+    if (!data.is_discarded() && data.count("data_directory") && data["data_directory"].is_string()) {
+      std::string path = data["data_directory"];
+      directory = File(path);
+    }
+  }
+#endif
+
+  if (!directory.isDirectory()) {
+#ifdef LINUX
+    directory = File("~/.local/share/vital/");
+    String xdg_data_home = SystemStats::getEnvironmentVariable("XDG_DATA_HOME", {});
+    if (!xdg_data_home.trim().isEmpty())
+      directory = File(xdg_data_home).getChildFile("vital");
+#elif defined(__APPLE__)
+    directory = File::getSpecialLocation(File::userHomeDirectory).getChildFile("Music").getChildFile("Vital");
+#else
+    directory = File::getSpecialLocation(File::userDocumentsDirectory).getChildFile("Vital");
+#endif
+  }
+
+  if (!directory.isDirectory() || directory == getDataDirectory())
+    return File();
+  return directory;
+}
+
+bool LoadSave::isVitalLibraryFile(const File& file) {
+  File vital_directory = getVitalDataDirectory();
+  return vital_directory != File() && file.isAChildOf(vital_directory);
+}
+
 std::vector<File> LoadSave::getDirectories(const String& folder_name) {
-  File data_dir = getDataDirectory();
   std::vector<File> directories;
 
-  if (!data_dir.exists() || !data_dir.isDirectory())
-    return directories;
+  for (const File& data_dir : { getDataDirectory(), getVitalDataDirectory() }) {
+    if (!data_dir.exists() || !data_dir.isDirectory())
+      continue;
 
-  Array<File> sub_folders;
-  sub_folders.add(data_dir);
-  data_dir.findChildFiles(sub_folders, File::findDirectories, false);
-  for (const File& sub_folder : sub_folders) {
-    File directory = sub_folder.getChildFile(folder_name);
-    if (directory.exists() && directory.isDirectory())
-      directories.push_back(directory);
+    Array<File> sub_folders;
+    sub_folders.add(data_dir);
+    data_dir.findChildFiles(sub_folders, File::findDirectories, false);
+    for (const File& sub_folder : sub_folders) {
+      File directory = sub_folder.getChildFile(folder_name);
+      if (directory.exists() && directory.isDirectory())
+        directories.push_back(directory);
+    }
   }
 
   return directories;

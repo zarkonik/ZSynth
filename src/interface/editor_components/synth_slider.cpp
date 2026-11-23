@@ -195,7 +195,6 @@ SynthSlider::SynthSlider(String name) : OpenGlSlider(name), show_popup_on_hover_
   text_entry_->getImageComponent()->setAlwaysOnTop(true);
   addChildComponent(text_entry_.get());
 
-  setWantsKeyboardFocus(true);
   setTextBoxStyle(Slider::NoTextBox, true, 0, 0);
 
   has_parameter_assignment_ = vital::Parameters::isParameter(name.toStdString());

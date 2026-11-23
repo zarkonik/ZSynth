@@ -815,8 +815,11 @@ void SelectionList::loadBrowserCache(int start_index, int end_index) {
       int parents = getFolderDepth(selection);
       g.addTransform(AffineTransform::translation(Point<int>(parents * folder_draw_width, 0)));
 
-      if (name == String(passthrough_name_))
+      if (name == String(passthrough_name_)) {
         name = selection.getParentDirectory().getFileNameWithoutExtension();
+        if (LoadSave::isVitalLibraryFile(selection))
+          name = "Vital: " + name;
+      }
 
       g.setColour(icon_unselected);
       if (open_folders_.count(selection.getFullPathName().toStdString()))

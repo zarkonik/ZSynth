@@ -241,7 +241,6 @@ class ModulationManager : public SynthSection,
 
     void hoverStarted(SynthSlider* slider) override;
     void hoverEnded(SynthSlider* slider) override;
-    void menuFinished(SynthSlider* slider) override;
     void modulationsChanged(const std::string& name) override;
     int getIndexForModulationSlider(Slider* slider);
     int getModulationIndex(std::string source, std::string destination);
@@ -249,7 +248,6 @@ class ModulationManager : public SynthSection,
     vital::ModulationConnection* getConnection(int index);
     vital::ModulationConnection* getConnection(const std::string& source, const std::string& dest);
     void mouseDown(SynthSlider* slider) override;
-    void mouseUp(SynthSlider* slider) override;
     void doubleClick(SynthSlider* slider) override;
     void beginModulationEdit(SynthSlider* slider) override;
     void endModulationEdit(SynthSlider* slider) override;

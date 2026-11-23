@@ -40,7 +40,7 @@ namespace vital {
   constexpr int kOscilloscopeMemoryResolution = 512;
   constexpr int kAudioMemorySamples = 1 << 15;
   constexpr int kDefaultWindowWidth = 1400;
-  constexpr int kDefaultWindowHeight = 820;
+  constexpr int kDefaultWindowHeight = 740;
   constexpr int kMinWindowWidth = 350;
   constexpr int kMinWindowHeight = 205;
 
@@ -48,6 +48,10 @@ namespace vital {
   constexpr wchar_t kDefaultKeyboardOctaveUp = 'x';
   constexpr wchar_t kDefaultKeyboardOctaveDown = 'z';
   const std::wstring kDefaultKeyboard = L"awsedftgyhujkolp;'";
+
+  // ZSynth's own release version, saved in presets as "zsynth_version". The "synth_version" field keeps
+  // the engine's preset format version (ProjectInfo::versionString) so Vital preset migrations still apply.
+  const std::string kZSynthVersion = "0.1.0";
 
   const std::string kPresetExtension = "zspreset";
   const std::string kWavetableExtension = "zstable";

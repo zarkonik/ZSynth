@@ -1,0 +1,258 @@
+/* Copyright 2026 Zarko Nikolic
+ *
+ * ZSynth is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * ZSynth is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with ZSynth.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#pragma once
+
+#include "JuceHeader.h"
+#include "open_gl_image_component.h"
+#include "synth_button.h"
+#include "synth_section.h"
+
+class EnvelopeEditor;
+class FilterResponse;
+class LfoEditor;
+class OscillatorSection;
+class SynthSlider;
+class Wavetable3d;
+struct SynthGuiData;
+
+// One titled box of the EASY page. Controls that are not synth parameters are handed to the owner
+// through the handlers before the default parameter handling runs.
+class EasyPanel : public SynthSection {
+  public:
+    EasyPanel(const String& name, const String& title, Skin::SectionOverride skin_override);
+
+    void paintBackground(Graphics& g) override;
+    void sliderValueChanged(Slider* moved_slider) override;
+    void buttonClicked(Button* clicked_button) override;
+
+    void addPanelSlider(SynthSlider* slider) { addSlider(slider); }
+    void addPanelButton(OpenGlToggleButton* button) { addButton(button); }
+    void addPanelButton(OpenGlShapeButton* button) { addButton(button); }
+    void addPanelComponent(OpenGlComponent* component) { addOpenGlComponent(component); }
+    void addLabel(Component* component, const String& text) { labels_.push_back({ component, text }); }
+    void setPowerButton(Component* power_button) { power_button_ = power_button; }
+
+    // A framed selector: a caption over a menu button, outlined in the accent colour while in use.
+    void addSelectorFrame(Component* button, const String& caption) { frames_.push_back({ button, caption }); }
+    void setSelectorFrameBounds(Component* button, Rectangle<int> bounds);
+    void setSelectorFrameActive(Component* button, bool active);
+
+    int getTitleHeight() { return getTitleWidth(); }
+
+    std::function<bool(Slider*)> slider_handler;
+    std::function<bool(Button*)> button_handler;
+
+  private:
+    struct SelectorFrame {
+      Component* button;
+      String caption;
+      Rectangle<int> bounds;
+      bool active = false;
+    };
+
+    void paintSelectorFrames(Graphics& g);
+
+    String title_;
+    Component* power_button_;
+    std::vector<std::pair<Component*, String>> labels_;
+    std::vector<SelectorFrame> frames_;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EasyPanel)
+};
+
+// The EASY page: one screen with the essential controls of the synth. Every knob drives the same
+// engine parameter as its ADVANCED counterpart, so presets behave the same in both modes.
+class EasyInterface : public SynthSection {
+  public:
+    static constexpr int kNumOscillators = 2;
+    static constexpr int kNumEffects = 4;
+    static constexpr int kNumFilterTypes = 3;
+    static constexpr int kNumLfoShapes = 4;
+    static constexpr int kNumLfos = 2;
+
+    EasyInterface(SynthGuiData* synth_data);
+    ~EasyInterface();
+
+    void paintBackground(Graphics& g) override;
+    void resized() override;
+    void parentHierarchyChanged() override;
+    void visibilityChanged() override;
+    void reset() override;
+    void setAllValues(vital::control_map& controls) override;
+    void setValue(const std::string& name, vital::mono_float value, NotificationType notification) override;
+    void setSkinValues(const Skin& skin, bool top_level) override;
+
+    void setOscillatorSections(OscillatorSection* first, OscillatorSection* second);
+    void updateModulations();
+
+  private:
+    struct OscillatorControls {
+      std::unique_ptr<EasyPanel> panel;
+      std::unique_ptr<SynthButton> on;
+      std::unique_ptr<SynthSlider> transpose;
+      std::unique_ptr<SynthSlider> detune;
+      std::unique_ptr<SynthSlider> voices;
+      std::unique_ptr<SynthSlider> level;
+      std::unique_ptr<SynthSlider> wave_frame;
+      std::unique_ptr<SynthSlider> spectral_morph;
+      std::unique_ptr<SynthSlider> distortion;
+      std::unique_ptr<SynthSlider> distortion_phase;
+      // Warp (phase distortion) and morph (spectral) types, chosen from menus.
+      std::unique_ptr<SynthSlider> distortion_type;
+      std::unique_ptr<SynthSlider> spectral_morph_type;
+      std::unique_ptr<OpenGlToggleButton> warp_button;
+      std::unique_ptr<OpenGlToggleButton> morph_button;
+      std::unique_ptr<Wavetable3d> wavetable;
+      std::unique_ptr<PlainTextComponent> name;
+      std::unique_ptr<OpenGlShapeButton> prev;
+      std::unique_ptr<OpenGlShapeButton> next;
+      OscillatorSection* section = nullptr;
+    };
+
+    struct EnvelopeControls {
+      std::unique_ptr<EasyPanel> panel;
+      std::unique_ptr<SynthSlider> delay;
+      std::unique_ptr<SynthSlider> attack;
+      std::unique_ptr<SynthSlider> attack_power;
+      std::unique_ptr<SynthSlider> hold;
+      std::unique_ptr<SynthSlider> decay;
+      std::unique_ptr<SynthSlider> decay_power;
+      std::unique_ptr<SynthSlider> sustain;
+      std::unique_ptr<SynthSlider> release;
+      std::unique_ptr<SynthSlider> release_power;
+      std::unique_ptr<EnvelopeEditor> editor;
+    };
+
+    struct ModulationTarget {
+      String name;
+      String label; // Name inside its menu group.
+      // More than one destination when a target drives both oscillators at once.
+      std::vector<std::string> destinations;
+      int group;
+    };
+
+    // Everything worth modulating on oscillator A, B, both together, plus the filter.
+    static std::vector<ModulationTarget> getModulationTargets();
+
+    // A source driving one chosen destination with a single amount knob, like a classic mod envelope or LFO.
+    struct SimpleModulation {
+      std::string source;
+      std::vector<ModulationTarget> targets;
+      int target_index = 0;
+      std::unique_ptr<SynthSlider> amount;
+      std::unique_ptr<OpenGlToggleButton> target_button;
+    };
+
+    // One effect of the EASY effects panel: its on button, its name that selects it, and its controls.
+    struct EffectControls {
+      std::unique_ptr<SynthButton> on;
+      std::unique_ptr<OpenGlToggleButton> select;
+      std::vector<std::unique_ptr<SynthSlider>> knobs;
+      std::vector<SynthSlider*> layout;
+      // A rate or time knob shows seconds or a tempo division, depending on the effect's sync setting.
+      std::unique_ptr<SynthSlider> rate_frequency;
+      std::unique_ptr<SynthSlider> rate_tempo;
+      std::unique_ptr<SynthSlider> rate_sync;
+    };
+
+    struct LfoControls {
+      std::string prefix;
+      std::unique_ptr<EasyPanel> panel;
+      std::unique_ptr<SynthSlider> frequency;
+      std::unique_ptr<SynthSlider> tempo;
+      std::unique_ptr<SynthSlider> sync;
+      std::unique_ptr<OpenGlToggleButton> sync_button;
+      std::unique_ptr<OpenGlToggleButton> shapes[kNumLfoShapes];
+      std::unique_ptr<LfoEditor> editor;
+      SimpleModulation modulation;
+    };
+
+    std::unique_ptr<EasyPanel> createPanel(const String& name, const String& title,
+                                           Skin::SectionOverride skin_override);
+    void createKnob(std::unique_ptr<SynthSlider>& slider, EasyPanel* panel, const std::string& name, const String& label);
+    void createHiddenSlider(std::unique_ptr<SynthSlider>& slider, EasyPanel* panel, const std::string& name);
+    void createPowerButton(std::unique_ptr<SynthButton>& button, EasyPanel* panel, const std::string& name);
+    void createOscillator(int index, const vital::output_map& mono_modulations,
+                          const vital::output_map& poly_modulations);
+    void createEnvelope(EnvelopeControls& envelope, const std::string& prefix, const String& title,
+                        const vital::output_map& mono_modulations, const vital::output_map& poly_modulations);
+    void createModulation(SimpleModulation& modulation, EasyPanel* panel, const std::string& source,
+                          std::vector<ModulationTarget> targets, const std::string& default_destination);
+    void createLfo(int index, SynthGuiData* synth_data, const vital::output_map& mono_modulations,
+                   const vital::output_map& poly_modulations, const std::string& default_destination);
+    void createEffect(int index);
+
+    void layoutTitleRow(EasyPanel* panel, Component* power_button, Component* right_component, int right_width);
+    Rectangle<int> getDisplayBounds(EasyPanel* panel);
+    Rectangle<int> getKnobRowBounds(EasyPanel* panel);
+    void layoutOscillator(OscillatorControls& oscillator);
+    void layoutEnvelope(EnvelopeControls& envelope, std::vector<Component*> extra_knobs);
+    void layoutLfo(LfoControls& lfo);
+    void layoutEffects();
+
+    bool handleSlider(Slider* slider);
+    bool handleButton(Button* button);
+
+    void syncModulation(SimpleModulation& modulation);
+    void setModulationAmount(SimpleModulation& modulation);
+    void selectModulationTarget(SimpleModulation& modulation, int index);
+    void showTargetMenu(SimpleModulation& modulation);
+    void updateTargetText(SimpleModulation& modulation);
+
+    void updateFilterType();
+    void updateLfoRate(LfoControls& lfo);
+    void updateWavetableNames();
+    void updateActiveDisplays();
+    void updateEffects();
+
+    void showWarpMenu(int oscillator_index);
+    void showMorphMenu(int oscillator_index);
+    void selectWarp(int oscillator_index, int type);
+    void selectMorph(int oscillator_index, int type);
+    void updateOscillatorTypes();
+
+    bool changing_modulation_ = false;
+    OscillatorControls oscillators_[kNumOscillators];
+
+    std::unique_ptr<EasyPanel> filter_panel_;
+    std::unique_ptr<SynthButton> filter_on_;
+    std::unique_ptr<SynthSlider> cutoff_;
+    std::unique_ptr<SynthSlider> resonance_;
+    std::unique_ptr<SynthSlider> drive_;
+    std::unique_ptr<SynthSlider> blend_;
+    std::unique_ptr<SynthSlider> filter_mix_;
+    std::unique_ptr<SynthSlider> formant_x_;
+    std::unique_ptr<SynthSlider> formant_y_;
+    std::unique_ptr<SynthSlider> blend_transpose_;
+    std::unique_ptr<SynthSlider> formant_transpose_;
+    std::unique_ptr<SynthSlider> formant_resonance_;
+    std::unique_ptr<SynthSlider> formant_spread_;
+    std::unique_ptr<FilterResponse> filter_response_;
+    std::unique_ptr<OpenGlToggleButton> filter_types_[kNumFilterTypes];
+
+    EnvelopeControls amp_envelope_;
+    EnvelopeControls mod_envelope_;
+    SimpleModulation envelope_modulation_;
+
+    LfoControls lfos_[kNumLfos];
+
+    std::unique_ptr<EasyPanel> effects_panel_;
+    EffectControls effects_[kNumEffects];
+    int selected_effect_ = kNumEffects - 1;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EasyInterface)
+};

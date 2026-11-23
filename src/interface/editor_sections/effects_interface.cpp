@@ -135,10 +135,11 @@ void EffectsInterface::redoBackgroundImage() {
 
 void EffectsInterface::resized() {
   static constexpr float kEffectOrderWidthPercent = 0.2f;
+  static constexpr int kMaxEffectOrderWidth = 170;
 
   ScopedLock lock(open_gl_critical_section_);
 
-  int order_width = getWidth() * kEffectOrderWidthPercent;
+  int order_width = std::min<int>(getWidth() * kEffectOrderWidthPercent, kMaxEffectOrderWidth * size_ratio_);
   effect_order_->setBounds(0, 0, order_width, getHeight());
   effect_order_->setSizeRatio(size_ratio_);
   int large_padding = findValue(Skin::kLargePadding);
@@ -179,24 +180,33 @@ void EffectsInterface::setEffectPositions() {
   int large_padding = findValue(Skin::kLargePadding);
   int shadow_width = getComponentShadowWidth();
   int start_x = effect_order_->getRight() + large_padding;
-  int effect_width = getWidth() - start_x - large_padding;
   int knob_section_height = getKnobSectionHeight();
   int widget_margin = findValue(Skin::kWidgetMargin);
   int effect_height = 2 * knob_section_height - widget_margin;
-  int y = 0;
+
+  // Enabled effects fill a grid in chain order: left to right, then top to bottom.
+  int grid_width = getWidth() - start_x - large_padding;
+  int effect_width = (grid_width - (kEffectColumns - 1) * padding) / kEffectColumns;
+  int num_shown = 0;
 
   Point<int> position = viewport_.getViewPosition();
 
   for (int i = 0; i < vital::constants::kNumEffects; ++i) {
     bool enabled = effect_order_->effectEnabled(i);
-    effects_list_[effect_order_->getEffectIndex(i)]->setVisible(enabled);
+    SynthSection* effect = effects_list_[effect_order_->getEffectIndex(i)];
+    effect->setVisible(enabled);
     if (enabled) {
-      effects_list_[effect_order_->getEffectIndex(i)]->setBounds(shadow_width, y, effect_width, effect_height);
-      y += effect_height + padding;
+      int column = num_shown % kEffectColumns;
+      int row = num_shown / kEffectColumns;
+      effect->setBounds(shadow_width + column * (effect_width + padding), row * (effect_height + padding),
+                        effect_width, effect_height);
+      num_shown++;
     }
   }
 
-  container_->setBounds(0, 0, viewport_.getWidth(), y - padding);
+  int num_rows = (num_shown + kEffectColumns - 1) / kEffectColumns;
+  int container_height = std::max(0, num_rows * (effect_height + padding) - padding);
+  container_->setBounds(0, 0, viewport_.getWidth(), container_height);
   viewport_.setViewPosition(position);
 
   for (Listener* listener : listeners_)

@@ -91,6 +91,8 @@ class OpenGlShapeButton : public ToggleButton {
   public:
     OpenGlShapeButton(String name) : gl_component_(this) {
       setName(name);
+      setWantsKeyboardFocus(false);
+      setMouseClickGrabsKeyboardFocus(false);
     }
 
     OpenGlComponent* getGlComponent() { return &gl_component_; }
@@ -238,7 +240,10 @@ class OpenGlButtonComponent : public OpenGlComponent {
 
 class OpenGlToggleButton : public ToggleButton {
   public:
-    OpenGlToggleButton(String name) : ToggleButton(name), active_(true), button_component_(this) { }
+    OpenGlToggleButton(String name) : ToggleButton(name), active_(true), button_component_(this) {
+      setWantsKeyboardFocus(false);
+      setMouseClickGrabsKeyboardFocus(false);
+    }
 
     OpenGlButtonComponent* getGlComponent() { return &button_component_; }
 

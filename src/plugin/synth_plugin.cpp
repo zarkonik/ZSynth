@@ -200,6 +200,8 @@ void SynthPlugin::setStateInformation(const void* data, int size_in_bytes) {
   MemoryInputStream stream(data, size_in_bytes, false);
   String data_string = stream.readEntireStreamAsString();
 
+  SynthGuiInterface* editor = getGuiInterface();
+  auto render_lock = editor ? editor->getScopedRenderLock() : nullptr;
   pauseProcessing(true);
   try {
     json json_data = json::parse(data_string.toStdString());
@@ -214,7 +216,6 @@ void SynthPlugin::setStateInformation(const void* data, int size_in_bytes) {
   }
   pauseProcessing(false);
 
-  SynthGuiInterface* editor = getGuiInterface();
   if (editor)
     editor->updateFullGui();
 }

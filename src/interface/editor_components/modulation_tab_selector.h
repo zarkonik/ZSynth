@@ -71,6 +71,11 @@ class ModulationTabSelector : public SynthSection, public ModulationButton::List
         button->setDrawBorder(draw);
     }
 
+    void setHorizontalLayout(bool horizontal) {
+      for (auto& button : modulation_buttons_)
+        button->setHorizontalLayout(horizontal);
+    }
+
   private:
     int getModulationIndex(String name);
     int getNumModulationsToShow();

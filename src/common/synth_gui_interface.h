@@ -48,6 +48,7 @@ class SynthGuiInterface {
     virtual AudioDeviceManager* getAudioDeviceManager() { return nullptr; }
     SynthBase* getSynth() { return synth_; }
     virtual void updateFullGui();
+    std::unique_ptr<ScopedLock> getScopedRenderLock();
     virtual void updateGuiControl(const std::string& name, vital::mono_float value);
     vital::mono_float getControlValue(const std::string& name);
 

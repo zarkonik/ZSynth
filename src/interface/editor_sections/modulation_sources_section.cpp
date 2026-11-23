@@ -49,6 +49,7 @@ ModulationSourcesSection::ModulationSourcesSection() : SynthSection("modulation_
     selector->registerModulationButtons(this);
     selector->enableSelections();
     selector->drawBorders(true);
+    selector->setHorizontalLayout(true);
   }
 
   keyboard_modulations_ = std::make_unique<ModulationTabSelector>("keyboard", kNumKeyboardModulations,
@@ -58,6 +59,7 @@ ModulationSourcesSection::ModulationSourcesSection() : SynthSection("modulation_
   keyboard_modulations_->getButton(3)->overrideText("OCT NOTE");
   keyboard_modulations_->getButton(4)->overrideText("PRESSURE");
   keyboard_modulations_->drawBorders(true);
+  keyboard_modulations_->setHorizontalLayout(true);
 
   setOpaque(false);
 }
@@ -69,12 +71,12 @@ void ModulationSourcesSection::paintBackground(Graphics& g) {
 }
 
 void ModulationSourcesSection::paintBackgroundShadow(Graphics& g) {
-  paintTabShadow(g, envelope_tab_selector_->getBounds());
-  paintTabShadow(g, lfo_tab_selector_->getBounds());
-  paintTabShadow(g, random_tab_selector_->getBounds());
-  paintTabShadow(g, keyboard_modulations_->getBounds());
+  for (ModulationTabSelector* selector : { envelope_tab_selector_.get(), lfo_tab_selector_.get(),
+                                           random_tab_selector_.get(), keyboard_modulations_.get() }) {
+    if (selector->isVisible())
+      paintTabShadow(g, selector->getBounds());
+  }
 }
-
 void ModulationSourcesSection::resized() {
   int padding = getPadding();
   int width = getWidth();

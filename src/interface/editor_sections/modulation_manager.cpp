@@ -1254,11 +1254,6 @@ void ModulationManager::hoverEnded(SynthSlider* slider) {
   hideModulationAmountOverlay();
 }
 
-void ModulationManager::menuFinished(SynthSlider* slider) {
-  if (current_modulator_ && current_modulator_->isVisible())
-    current_modulator_->grabKeyboardFocus();
-}
-
 void ModulationManager::modulationsChanged(const std::string& destination) {
   SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
   hideUnusedHoverModulations();
@@ -1350,11 +1345,6 @@ void ModulationManager::mouseDown(SynthSlider* slider) {
   }
 }
 
-void ModulationManager::mouseUp(SynthSlider* slider) {
-  if (current_modulator_ && current_modulator_->isVisible())
-    current_modulator_->grabKeyboardFocus();
-}
-
 void ModulationManager::doubleClick(SynthSlider* slider) {
   changing_hover_modulation_ = false;
   vital::ModulationConnection* connection = getConnectionForModulationSlider(slider);
@@ -1362,8 +1352,6 @@ void ModulationManager::doubleClick(SynthSlider* slider) {
     removeModulation(connection->source_name, connection->destination_name);
   setModulationAmounts();
 
-  if (current_modulator_ && current_modulator_->isVisible())
-    current_modulator_->grabKeyboardFocus();
 }
 
 void ModulationManager::beginModulationEdit(SynthSlider* slider) {
@@ -1817,7 +1805,7 @@ void ModulationManager::positionModulationAmountSlidersInside(const std::string&
     else
       slider->setDestinationComponent(nullptr, name);
 
-    slider->setMouseClickGrabsKeyboardFocus(true);
+    slider->setMouseClickGrabsKeyboardFocus(false);
     slider->redoImage();
   }
 }

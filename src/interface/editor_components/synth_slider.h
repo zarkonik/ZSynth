@@ -49,6 +49,9 @@ class OpenGlSlider : public Slider {
     OpenGlSlider(String name) : Slider(name), parent_(nullptr), modulation_knob_(false), modulation_amount_(0.0f),
                                 paint_to_image_(false), active_(true), bipolar_(false), slider_quad_(this) {
       slider_quad_.setTargetComponent(this);
+      // Covers parameter knobs, modulation amounts, and matrix selectors alike.
+      setWantsKeyboardFocus(false);
+      setMouseClickGrabsKeyboardFocus(false);
       setMaxArc(kRotaryAngle);
 
       image_component_.paintEntireComponent(false);

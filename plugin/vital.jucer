@@ -6,14 +6,14 @@
               pluginName="ZSynth" pluginDesc="" pluginManufacturer="DayGZax"
               pluginManufacturerCode="Dgzx" pluginCode="Zsyn" pluginChannelConfigs="{0, 2}"
               pluginIsSynth="1" pluginWantsMidiIn="1" pluginProducesMidiOut="0"
-              pluginSilenceInIsSilenceOut="0" pluginEditorRequiresKeys="1"
+              pluginSilenceInIsSilenceOut="0" pluginEditorRequiresKeys="0"
               pluginAUExportPrefix="zsynth" pluginRTASCategory="" aaxIdentifier="com.daygzax.zsynth"
               pluginAAXCategory="2048" companyName="DayGZax" companyEmail=""
               companyWebsite="github.com/zarkonik/ZSynth" pluginIsMidiEffectPlugin="0" buildAUv3="1"
               displaySplashScreen="0" reportAppUsage="0" splashScreenColour="Dark"
               buildStandalone="1" enableIAA="1" cppLanguageStandard="14" companyCopyright="Matt Tytel"
               pluginFormats="buildVST,buildVST3,buildAU,buildAUv3,buildStandalone,enableIAA"
-              pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn,pluginEditorRequiresKeys"
+              pluginCharacteristicsValue="pluginIsSynth,pluginWantsMidiIn"
               jucerFormatVersion="1" projectLineFeed="&#10;">
   <MAINGROUP id="OwcEM5" name="ZSynth">
     <GROUP id="{AF7411EF-B0D3-B422-B9E8-D2F76B1C5398}" name="tunings">

@@ -192,15 +192,24 @@ Wavetable3d::Wavetable3d(int index, const vital::output_map& mono_modulations,
 
 Wavetable3d::~Wavetable3d() = default;
 
+vital::Wavetable* Wavetable3d::getWavetable() {
+  // Hidden ADVANCED oscillators still provide metadata for the EASY wavetable arrows.
+  // Resolve the engine model on access instead of requiring paintBackground() to run first.
+  if (wavetable_ == nullptr) {
+    SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
+    if (parent)
+      wavetable_ = parent->getSynth()->getWavetable(index_);
+  }
+  return wavetable_;
+}
+
 void Wavetable3d::paintBackground(Graphics& g) {
   OpenGlComponent::paintBackground(g);
   left_line_renderer_.setParent(parent_);
   right_line_renderer_.setParent(parent_);
 
-  if (wavetable_ == nullptr) {
-    SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
-    wavetable_ = parent->getSynth()->getWavetable(index_);
-  }
+  if (getWavetable() == nullptr)
+    return;
   if (render_type_ != kWave3d)
     return;
 
@@ -459,6 +468,8 @@ void Wavetable3d::init(OpenGlWrapper& open_gl) {
 }
 
 void Wavetable3d::render(OpenGlWrapper& open_gl, bool animate) {
+  if (getWavetable() == nullptr)
+    return;
   animate_ = animate;
 
   if (render_type_ == kFrequencyAmplitudes)

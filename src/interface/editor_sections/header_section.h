@@ -67,6 +67,7 @@ class HeaderSection : public SynthSection, public SaveSection::Listener,
         virtual void setPresetBrowserVisibility(bool visible, int current_tab) = 0;
         virtual void setBankExporterVisibility(bool visible, int current_tab) = 0;
         virtual void bankImported() = 0;
+        virtual void easyModeChanged(bool easy_mode) = 0;
     };
 
     HeaderSection();
@@ -106,12 +107,17 @@ class HeaderSection : public SynthSection, public SaveSection::Listener,
     void setBankExporter(BankExporter* exporter) { synth_preset_selector_->setBankExporter(exporter); }
     void addListener(Listener* listener) { listeners_.push_back(listener); }
     void setTabOffset(int offset) { tab_offset_ = offset; repaint(); }
+    // EASY hides the page tabs.
+    void setEasyMode(bool easy_mode);
+    int getTabIndex() const;
 
   private:
     std::vector<Listener*> listeners_;
 
     std::unique_ptr<LogoSection> logo_section_;
     std::unique_ptr<TabSelector> tab_selector_;
+    std::unique_ptr<OpenGlToggleButton> easy_button_;
+    bool easy_mode_ = false;
     int tab_offset_;
     std::unique_ptr<PlainTextComponent> temporary_tab_;
     std::unique_ptr<OpenGlShapeButton> exit_temporary_button_;

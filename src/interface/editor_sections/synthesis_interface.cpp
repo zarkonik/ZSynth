@@ -66,7 +66,7 @@ void SynthesisInterface::paintBackground(Graphics& g) {
 
 void SynthesisInterface::resized() {
   // The selected oscillator gets extra height so its wavetable view is large.
-  static constexpr float kOscillatorHeightMultiple = 2.5f;
+  static constexpr float kOscillatorHeightMultiple = 2.0f;
 
   int padding = getPadding();
   int active_width = getWidth() - padding;
