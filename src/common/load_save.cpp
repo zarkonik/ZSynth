@@ -1849,7 +1849,7 @@ void LoadSave::getAllFilesOfTypeInDirectories(Array<File>& files, const String& 
 }
 
 void LoadSave::getAllPresets(Array<File>& presets) {
-  getAllFilesOfTypeInDirectories(presets, String("*.") + vital::kPresetExtension, getPresetDirectories());
+  getAllFilesOfTypeInDirectories(presets, vital::kPresetExtensionsList, getPresetDirectories());
 }
 
 void LoadSave::getAllWavetables(Array<File>& wavetables) {
@@ -1857,11 +1857,11 @@ void LoadSave::getAllWavetables(Array<File>& wavetables) {
 }
 
 void LoadSave::getAllSkins(Array<File>& skins) {
-  getAllFilesOfTypeInDirectories(skins, String("*.") + vital::kSkinExtension, getSkinDirectories());
+  getAllFilesOfTypeInDirectories(skins, vital::kSkinExtensionsList, getSkinDirectories());
 }
 
 void LoadSave::getAllLfos(Array<File>& lfos) {
-  getAllFilesOfTypeInDirectories(lfos, String("*.") + vital::kLfoExtension, getLfoDirectories());
+  getAllFilesOfTypeInDirectories(lfos, vital::kLfoExtensionsList, getLfoDirectories());
 }
 
 void LoadSave::getAllSamples(Array<File>& samples) {
@@ -1873,7 +1873,7 @@ void LoadSave::getAllUserPresets(Array<File>& presets) {
     getDataDirectory().getChildFile(kPresetFolderName),
     getUserPresetDirectory()
   };
-  getAllFilesOfTypeInDirectories(presets, String("*.") + vital::kPresetExtension, directories);
+  getAllFilesOfTypeInDirectories(presets, vital::kPresetExtensionsList, directories);
 }
 
 void LoadSave::getAllUserWavetables(Array<File>& wavetables) {
@@ -1889,7 +1889,7 @@ void LoadSave::getAllUserLfos(Array<File>& lfos) {
     getDataDirectory().getChildFile(kLfoFolderName),
     getUserLfoDirectory()
   };
-  getAllFilesOfTypeInDirectories(lfos, String("*.") + vital::kLfoExtension, directories);
+  getAllFilesOfTypeInDirectories(lfos, vital::kLfoExtensionsList, directories);
 }
 
 void LoadSave::getAllUserSamples(Array<File>& samples) {

@@ -49,13 +49,27 @@ namespace vital {
   constexpr wchar_t kDefaultKeyboardOctaveDown = 'z';
   const std::wstring kDefaultKeyboard = L"awsedftgyhujkolp;'";
 
-  const std::string kPresetExtension = "vital";
-  const std::string kWavetableExtension = "vitaltable";
-  const std::string kWavetableExtensionsList = "*." + vital::kWavetableExtension + ";*.wav;*.flac";
+  const std::string kPresetExtension = "zspreset";
+  const std::string kWavetableExtension = "zstable";
+  const std::string kSkinExtension = "zsskin";
+  const std::string kLfoExtension = "zslfo";
+  const std::string kBankExtension = "zsynth";
+
+  // Vital files share the same format, so they can be loaded and imported but are never saved.
+  const std::string kVitalPresetExtension = "vital";
+  const std::string kVitalWavetableExtension = "vitaltable";
+  const std::string kVitalSkinExtension = "vitalskin";
+  const std::string kVitalLfoExtension = "vitallfo";
+  const std::string kVitalBankExtension = "vitalbank";
+
+  const std::string kPresetExtensionsList = "*." + kPresetExtension + ";*." + kVitalPresetExtension;
+  const std::string kWavetableFileExtensions = kWavetableExtension + ";" + kVitalWavetableExtension;
+  const std::string kWavetableExtensionsList = "*." + kWavetableExtension + ";*." + kVitalWavetableExtension +
+                                               ";*.wav;*.flac";
   const std::string kSampleExtensionsList = "*.wav;*.flac";
-  const std::string kSkinExtension = "vitalskin";
-  const std::string kLfoExtension = "vitallfo";
-  const std::string kBankExtension = "vitalbank";
+  const std::string kSkinExtensionsList = "*." + kSkinExtension + ";*." + kVitalSkinExtension;
+  const std::string kLfoExtensionsList = "*." + kLfoExtension + ";*." + kVitalLfoExtension;
+  const std::string kBankExtensionsList = "*." + kBankExtension + ";*." + kVitalBankExtension;
 
   namespace constants {
     enum SourceDestination {
