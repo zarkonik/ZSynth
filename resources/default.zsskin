@@ -1,0 +1,296 @@
+{
+    "Background":  "ff07090f",
+    "Body":  "ff0d121c",
+    "Body Heading Background":  "ff0a0d15",
+    "Body Rounding":  8,
+    "Body Text":  "ffd7e3f4",
+    "Border":  "ff1a2333",
+    "Button Font Size":  11.0,
+    "Heading Text":  "ffcfe9ff",
+    "Icon Button Off":  "ff8b98b0",
+    "Icon Button Off Hover":  "ffcfd8e6",
+    "Icon Button Off Pressed":  "ff8b98b0",
+    "Icon Button On":  "ff2ee6ff",
+    "Icon Button On Hover":  "ff9ff3ff",
+    "Icon Button On Pressed":  "ff1bb8cc",
+    "Icon Selector Icon":  "ff8b98b0",
+    "Knob Arc Size":  32.0,
+    "Knob Arc Thickness":  2.4000000953674316,
+    "Knob Body Size":  40.0,
+    "Knob Handle Length":  0.5,
+    "Knob Mod Amount Arc Size":  40.0,
+    "Knob Mod Amount Arc Thickness":  0.5,
+    "Knob Mod Meter Arc Size":  39.0,
+    "Knob Mod Meter Arc Thickness":  3.0,
+    "Knob Offset":  -7.0,
+    "Knob Section Height":  71.0,
+    "Label Background":  "ff0a0e17",
+    "Label Background Height":  18.0,
+    "Label Connection":  "ff1a2333",
+    "Label Height":  11.0,
+    "Label Offset":  0.0,
+    "Label Rounding":  6,
+    "Large Padding":  10.0,
+    "Lighten Screen":  "14ffffff",
+    "Linear Slider":  "ff2ee6ff",
+    "Linear Slider Disabled":  "ff3a475e",
+    "Linear Slider Thumb":  "ffe8fbff",
+    "Linear Slider Thumb Disabled":  "ff8b98b0",
+    "Linear Slider Unselected":  "ff1c2638",
+    "Modulation Button Dragging":  "ffff4fd8",
+    "Modulation Button Selected":  "ff2a1838",
+    "Modulation Button Unselected":  "ff0a0e17",
+    "Modulation Button Width":  68.0,
+    "Modulation Font Size":  11.0,
+    "Modulation Meter":  "ffff4fd8",
+    "Modulation Meter Control":  "ffff8ae4",
+    "Modulation Meter Left":  "ffff4fd8",
+    "Modulation Meter Right":  "ffc24fff",
+    "Overlay Screen":  "33000000",
+    "Padding":  4.0,
+    "Popup Background":  "ff0a0d15",
+    "Popup Border":  "ff243049",
+    "Popup Selector Background":  "ff0d121c",
+    "Power Button Off":  "ff3a475e",
+    "Power Button On":  "ff2ee6ff",
+    "Preset Text":  "ffe6eefb",
+    "Rotary Arc":  "ff2ee6ff",
+    "Rotary Arc Disabled":  "ff3a475e",
+    "Rotary Arc Unselected":  "ff1c2638",
+    "Rotary Arc Unselected Disabled":  "ff1c2638",
+    "Rotary Body":  "ff121a28",
+    "Rotary Body Border":  "ff24314a",
+    "Rotary Hand":  "ffe8fbff",
+    "Rotary Option Width":  20.0,
+    "Rotary Option X Offset":  24.0,
+    "Rotary Option Y Offset":  4.0,
+    "Shadow":  "88000000",
+    "Slider Width":  24.0,
+    "Text Button Height":  20.0,
+    "Text Component Background":  "ff0a0e17",
+    "Text Component Font Size":  15.0,
+    "Text Component Height":  43.0,
+    "Text Component Label Offset":  0.0,
+    "Text Component Offset":  -8.0,
+    "Text Component Text":  "ffe6eefb",
+    "Text Editor Background":  "ff0a0e17",
+    "Text Editor Border":  "ff243049",
+    "Text Editor Caret":  "ff2ee6ff",
+    "Text Editor Selection":  "552ee6ff",
+    "Title Width":  32.0,
+    "UI Action Button":  "ff2ee6ff",
+    "UI Action Button Hover":  "ff9ff3ff",
+    "UI Action Button Press":  "ff1bb8cc",
+    "UI Button":  "ff121a28",
+    "UI Button Hover":  "ff1a2333",
+    "UI Button Press":  "ff0a0e17",
+    "UI Button Text":  "ff2ee6ff",
+    "Wavetable Draw Height":  0.10000000149011612,
+    "Wavetable Draw Width":  0.7200000286102295,
+    "Wavetable Horizontal Angle":  -0.23999999463558197,
+    "Wavetable Vertical Angle":  1.2200000286102295,
+    "Wavetable Y Offset":  0.05000000074505806,
+    "Widget Accent 1":  "bbffffff",
+    "Widget Accent 2":  "11ffffff",
+    "Widget Background":  "ff060910",
+    "Widget Center Line":  "ff2ee6ff",
+    "Widget Fill Boost":  1.600000023841858,
+    "Widget Fill Center":  0.0,
+    "Widget Fill Fade":  0.30000001192092896,
+    "Widget Line Boost":  1.0,
+    "Widget Line Width":  2.0,
+    "Widget Margin":  5.5,
+    "Widget Primary 1":  "ff2ee6ff",
+    "Widget Primary 2":  "ff1bb8cc",
+    "Widget Primary Disabled":  "ff3a475e",
+    "Widget Rounded Corner":  6,
+    "Widget Secondary 1":  "402ee6ff",
+    "Widget Secondary 2":  "301bb8cc",
+    "Widget Secondary Disabled":  "303a475e",
+    "overrides":  {
+                      "Advanced":  {
+                                       "Text Button Height":  30.0,
+                                       "Widget Line Width":  1.2000000476837158
+                                   },
+                      "All":  null,
+                      "All Effects":  {
+
+                                      },
+                      "Chorus":  {
+                                     "Widget Fill Center":  -1.0
+                                 },
+                      "Compressor":  {
+
+                                     },
+                      "Delay":  {
+                                    "Widget Fill Center":  -1.0
+                                },
+                      "Distortion":  {
+                                         "Widget Fill Center":  -1.0
+                                     },
+                      "Effects Filter":  {
+                                             "Widget Fill Center":  -1.0
+                                         },
+                      "Envelope":  {
+                                       "Widget Fill Center":  -1.0,
+                                       "Widget Secondary 2":  "30c24fff",
+                                       "Widget Center Line":  "ffff8ae4",
+                                       "Rotary Arc":  "ffff4fd8",
+                                       "Widget Secondary 1":  "40ff4fd8",
+                                       "Widget Primary 2":  "ffc24fff",
+                                       "Widget Primary 1":  "ffff4fd8",
+                                       "Icon Button On Pressed":  "ffd93cb6",
+                                       "Heading Text":  "ffffd6f6",
+                                       "Icon Button On":  "ffff4fd8",
+                                       "Power Button On":  "ffff4fd8",
+                                       "Icon Button On Hover":  "ffffa3ec"
+                                   },
+                      "Equalizer":  {
+                                        "Text Component Height":  30.0
+                                    },
+                      "Filter":  {
+                                     "Widget Fill Center":  -1.0
+                                 },
+                      "Flanger":  {
+                                      "Widget Fill Center":  -1.0
+                                  },
+                      "Header":  {
+                                     "Widget Line Width":  1.2000000476837158
+                                 },
+                      "Keyboard":  {
+                                       "Widget Rounded Corner":  4.0
+                                   },
+                      "Lfo":  {
+                                  "Widget Fill Center":  -1.0,
+                                  "Widget Secondary 2":  "30c24fff",
+                                  "Widget Center Line":  "ffff8ae4",
+                                  "Rotary Arc":  "ffff4fd8",
+                                  "Widget Secondary 1":  "40ff4fd8",
+                                  "Widget Primary 2":  "ffc24fff",
+                                  "Widget Primary 1":  "ffff4fd8",
+                                  "Icon Button On Pressed":  "ffd93cb6",
+                                  "Heading Text":  "ffffd6f6",
+                                  "Icon Button On":  "ffff4fd8",
+                                  "Power Button On":  "ffff4fd8",
+                                  "Icon Button On Hover":  "ffffa3ec"
+                              },
+                      "Logo":  {
+                                   "Widget Primary 2":  "ff1bb8cc",
+                                   "Widget Secondary 2":  "ffcfe9ff",
+                                   "Widget Primary 1":  "ff2ee6ff",
+                                   "Body Heading Background":  "0",
+                                   "Widget Secondary 1":  "ffe8fbff"
+                               },
+                      "Macro":  {
+                                    "Knob Offset":  0.0,
+                                    "Label Offset":  19.0,
+                                    "Rotary Option Width":  22.0,
+                                    "Rotary Option X Offset":  25.0,
+                                    "Rotary Option Y Offset":  24.0,
+                                    "Widget Secondary 2":  "30c24fff",
+                                    "Widget Center Line":  "ffff8ae4",
+                                    "Rotary Arc":  "ffff4fd8",
+                                    "Widget Secondary 1":  "40ff4fd8",
+                                    "Widget Primary 2":  "ffc24fff",
+                                    "Widget Primary 1":  "ffff4fd8",
+                                    "Icon Button On Pressed":  "ffd93cb6",
+                                    "Heading Text":  "ffffd6f6",
+                                    "Icon Button On":  "ffff4fd8",
+                                    "Power Button On":  "ffff4fd8",
+                                    "Icon Button On Hover":  "ffffa3ec"
+                                },
+                      "Modulation Drag Drop":  {
+                                                   "Label Rounding":  4.0,
+                                                   "Widget Center Line":  "ffff8ae4",
+                                                   "Power Button On":  "ffff4fd8",
+                                                   "Rotary Arc":  "ffff4fd8",
+                                                   "Widget Secondary 1":  "40ff4fd8",
+                                                   "Widget Primary 2":  "ffc24fff",
+                                                   "Widget Primary 1":  "ffff4fd8",
+                                                   "Icon Button On Pressed":  "ffd93cb6",
+                                                   "Heading Text":  "ffffd6f6",
+                                                   "Icon Button On":  "ffff4fd8",
+                                                   "Lighten Screen":  "30ff4fd8",
+                                                   "Icon Button On Hover":  "ffffa3ec",
+                                                   "Widget Secondary 2":  "30c24fff"
+                                               },
+                      "Modulation Matrix":  {
+                                                "Button Font Size":  14.0,
+                                                "Widget Secondary 2":  "30c24fff",
+                                                "Widget Center Line":  "ffff8ae4",
+                                                "Rotary Arc":  "ffff4fd8",
+                                                "Widget Secondary 1":  "40ff4fd8",
+                                                "Widget Primary 2":  "ffc24fff",
+                                                "Widget Primary 1":  "ffff4fd8",
+                                                "Icon Button On Pressed":  "ffd93cb6",
+                                                "Heading Text":  "ffffd6f6",
+                                                "Icon Button On":  "ffff4fd8",
+                                                "Power Button On":  "ffff4fd8",
+                                                "Icon Button On Hover":  "ffffa3ec"
+                                            },
+                      "Oscillator":  {
+                                         "Button Font Size":  14.0,
+                                         "Rotary Option Width":  24.0,
+                                         "Rotary Option X Offset":  36.0,
+                                         "Rotary Option Y Offset":  1.0,
+                                         "Text Button Height":  30.0,
+                                         "Text Component Font Size":  13.0,
+                                         "Text Component Height":  30.0,
+                                         "Wavetable Draw Width":  0.7799999713897705
+                                     },
+                      "Overlays":  {
+                                       "Body":  "ff0d121c",
+                                       "Overlay Screen":  "dd05070b",
+                                       "Shadow":  "ff000000",
+                                       "Widget Accent 1":  "ff2ee6ff"
+                                   },
+                      "Phaser":  {
+                                     "Widget Fill Center":  -1.0
+                                 },
+                      "Popup Browser":  {
+
+                                        },
+                      "Preset Browser":  {
+                                             "Button Font Size":  14.0,
+                                             "Widget Rounded Corner":  5.0
+                                         },
+                      "RandomLfo":  {
+                                        "Widget Fill Center":  -1.0,
+                                        "Widget Secondary 2":  "30c24fff",
+                                        "Widget Center Line":  "ffff8ae4",
+                                        "Rotary Arc":  "ffff4fd8",
+                                        "Widget Secondary 1":  "40ff4fd8",
+                                        "Widget Primary 2":  "ffc24fff",
+                                        "Widget Primary 1":  "ffff4fd8",
+                                        "Icon Button On Pressed":  "ffd93cb6",
+                                        "Heading Text":  "ffffd6f6",
+                                        "Icon Button On":  "ffff4fd8",
+                                        "Power Button On":  "ffff4fd8",
+                                        "Icon Button On Hover":  "ffffa3ec"
+                                    },
+                      "Reverb":  {
+
+                                 },
+                      "Sample":  {
+                                     "Button Font Size":  14.0,
+                                     "Knob Section Height":  70.0,
+                                     "Text Button Height":  30.0,
+                                     "Text Component Font Size":  13.0,
+                                     "Text Component Height":  30.0,
+                                     "Widget Fill Boost":  2.5
+                                 },
+                      "Sub":  {
+                                  "Text Component Font Size":  12.0,
+                                  "Text Component Offset":  0.0
+                              },
+                      "Voice":  null,
+                      "Wavetable Editor":  {
+                                               "Label Rounding":  12.0,
+                                               "Text Component Offset":  0.0,
+                                               "Widget Center Line":  "ff2ee6ff",
+                                               "UI Button Text":  "ff2ee6ff",
+                                               "Popup Selector Background":  "ff0a0d15"
+                                           }
+                  },
+    "synth_version":  65541
+}

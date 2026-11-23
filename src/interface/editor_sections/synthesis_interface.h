@@ -22,6 +22,7 @@
 #include "oscillator_section.h"
 #include "sample_section.h"
 #include "synth_section.h"
+#include "tab_selector.h"
 
 class SynthesisInterface : public SynthSection, public OscillatorSection::Listener,
                            public SampleSection::Listener, public FilterSection::Listener {
@@ -36,6 +37,7 @@ class SynthesisInterface : public SynthSection, public OscillatorSection::Listen
     void visibilityChanged() override;
 
     void setFocus() { grabKeyboardFocus(); }
+    void sliderValueChanged(Slider* moved_slider) override;
     void distortionTypeChanged(OscillatorSection* section, int type) override;
     void oscillatorDestinationChanged(OscillatorSection* section, int destination) override;
 
@@ -47,6 +49,8 @@ class SynthesisInterface : public SynthSection, public OscillatorSection::Listen
 
     Slider* getWaveFrameSlider(int index) { return oscillators_[index]->getWaveFrameSlider(); }
     Rectangle<int> getOscillatorBounds(int index) { return oscillators_[index]->getBounds(); }
+    // Oscillators stacked vertically, used by pages that show all three at once.
+    Rectangle<int> getOscillatorStackBounds(int index);
     const OscillatorSection* getOscillatorSection(int index) const { return oscillators_[index].get(); }
 
     void setWavetableName(int index, String name) { oscillators_[index]->setName(name); }
@@ -56,6 +60,9 @@ class SynthesisInterface : public SynthSection, public OscillatorSection::Listen
     OscillatorSection* getOscillatorSection(int index) { return oscillators_[index].get(); }
 
   private:
+    void showOscillator(int index);
+
+    std::unique_ptr<TabSelector> oscillator_tabs_;
     std::unique_ptr<FilterSection> filter_section_1_;
     std::unique_ptr<FilterSection> filter_section_2_;
     std::unique_ptr<OscillatorSection> oscillators_[vital::kNumOscillators];

@@ -515,7 +515,7 @@ namespace vital {
       ValueDetails::kLinear, false, "%", "Frequency Morph Spread", nullptr },
     { "destination", 0x000500, 0.0, constants::kNumSourceDestinations + constants::kNumEffects, 0.0, 0.0, 1.0,
       ValueDetails::kIndexed, false, "", "Destination", strings::kDestinationNames },
-    { "view_2d", 0x000402, 0.0, 2.0, 1.0, 0.0, 1.0,
+    { "view_2d", 0x000402, 0.0, 2.0, 0.0, 0.0, 1.0,
       ValueDetails::kIndexed, false, "", "View 2D", strings::kOffOnNames },
   };
 

@@ -16,6 +16,7 @@
 
 #include "skin.h"
 #include "default_look_and_feel.h"
+#include "default_skin.h"
 #include "full_interface.h"
 #include "synth_constants.h"
 #include "synth_section.h"
@@ -209,8 +210,7 @@ void Skin::clearSkin() {
 }
 
 void Skin::loadDefaultSkin() {
-  MemoryInputStream skin((const void*)BinaryData::default_vitalskin, BinaryData::default_vitalskinSize, false);
-  std::string skin_string = skin.readEntireStreamAsString().toStdString();
+  std::string skin_string = zsynth::kDefaultSkin;
 
   try {
     json data = json::parse(skin_string, nullptr, false);

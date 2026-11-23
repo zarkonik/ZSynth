@@ -25,6 +25,7 @@
 #include "extra_mod_section.h"
 #include "skin.h"
 #include "effects_interface.h"
+#include "effects_strip_section.h"
 #include "fonts.h"
 #include "sound_engine.h"
 #include "keyboard_interface.h"
@@ -34,6 +35,8 @@
 #include "modulation_manager.h"
 #include "modulation_matrix.h"
 #include "modulation_meter.h"
+#include "modulation_overview_section.h"
+#include "modulation_sources_section.h"
 #include "wavetable_edit_section.h"
 #include "overlay.h"
 #include "portamento_section.h"
@@ -94,11 +97,24 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   modulation_interface_ = std::make_unique<ModulationInterface>(synth_data);
   addSubSection(modulation_interface_.get());
 
+  modulation_sources_ = std::make_unique<ModulationSourcesSection>();
+  addSubSection(modulation_sources_.get());
+  modulation_sources_->addListener(modulation_interface_.get());
+
+  modulation_overview_ = std::make_unique<ModulationOverviewSection>();
+  addSubSection(modulation_overview_.get());
+
+  effects_strip_ = std::make_unique<EffectsStripSection>();
+  addSubSection(effects_strip_.get());
+  effects_strip_->setTargets(effects_interface_->getAllButtons());
+
   extra_mod_section_ = std::make_unique<ExtraModSection>("extra_mod_section", synth_data);
   addSubSection(extra_mod_section_.get());
 
+  // The on-screen keyboard is not part of the ZSynth layout; the host or a MIDI controller plays notes.
   keyboard_interface_ = std::make_unique<KeyboardInterface>(synth_data->synth->getKeyboardState());
   addSubSection(keyboard_interface_.get());
+  keyboard_interface_->setVisible(false);
 
   bend_section_ = std::make_unique<BendSection>("BEND");
   addSubSection(bend_section_.get());
@@ -180,8 +196,10 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   master_controls_interface_->toFront(true);
   effects_interface_->toFront(true);
   modulation_interface_->toFront(true);
+  modulation_sources_->toFront(true);
+  modulation_overview_->toFront(true);
+  effects_strip_->toFront(true);
   extra_mod_section_->toFront(true);
-  keyboard_interface_->toFront(true);
   bend_section_->toFront(true);
   portamento_section_->toFront(true);
   voice_section_->toFront(true);
@@ -270,8 +288,8 @@ void FullInterface::paintBackground(Graphics& g) {
   int bar_width = 6 * padding;
   g.setColour(header_->findColour(Skin::kBody, true));
   int y = header_->getBottom();
-  int height = keyboard_interface_->getY() - y;
-  int x1 = extra_mod_section_->getRight() + padding;
+  int height = getHeight() - y;
+  int x1 = modulation_sources_->getRight() + padding;
   g.fillRect(x1, y, bar_width, height);
 
   if (synthesis_interface_) {
@@ -435,50 +453,55 @@ void FullInterface::resized() {
 
   int padding = getPadding();
   int voice_padding = findValue(Skin::kLargePadding);
-  int extra_mod_width = findValue(Skin::kModulationButtonWidth);
-  int main_x = left + extra_mod_width + 2 * voice_padding;
+  int mod_width = findValue(Skin::kModulationButtonWidth);
   int top_height = kTopHeight * ratio;
-
   int knob_section_height = getKnobSectionHeight();
-  int keyboard_section_height = knob_section_height * 0.7f;
-  int voice_height = height - top_height - keyboard_section_height;
 
+  int body_y = top + top_height;
+  int body_height = height - top_height - voice_padding;
+
+  // Left rail: macros and wheels, then the draggable modulation sources.
+  int extra_mod_x = left + voice_padding;
+  extra_mod_section_->setBounds(extra_mod_x, body_y, mod_width, body_height - knob_section_height - padding);
+  bend_section_->setBounds(extra_mod_x, body_y + body_height - knob_section_height, mod_width, knob_section_height);
+  modulation_sources_->setBounds(extra_mod_section_->getRight() + padding, body_y, mod_width, body_height);
+
+  // Center: oscillators and filters, or the page picked in the header.
   int section_one_width = 350 * ratio;
-  int section_two_width = section_one_width;
-  int audio_width = section_one_width + section_two_width + padding;
-  int modulation_width = width - audio_width - extra_mod_width - 4 * voice_padding;
+  int audio_width = 2 * section_one_width + padding;
+  int main_x = modulation_sources_->getRight() + voice_padding;
+  int effects_strip_height = 1.4f * getTitleWidth();
+  int main_height = body_height - effects_strip_height - voice_padding;
+  Rectangle<int> main_bounds(main_x, body_y, audio_width, main_height);
 
-  header_->setTabOffset(extra_mod_width + 2 * voice_padding);
+  header_->setTabOffset(main_x - left);
   header_->setBounds(left, top, width, top_height);
-  Rectangle<int> main_bounds(main_x, top + top_height, audio_width, voice_height);
 
   if (synthesis_interface_)
     synthesis_interface_->setBounds(main_bounds);
   effects_interface_->setBounds(main_bounds.withRight(main_bounds.getRight() + voice_padding));
   modulation_matrix_->setBounds(main_bounds);
-  int modulation_height = voice_height - knob_section_height - padding;
-  modulation_interface_->setBounds(main_bounds.getRight() + voice_padding,
-                                   main_bounds.getY(), modulation_width, modulation_height);
 
-  int voice_y = top + height - knob_section_height - keyboard_section_height;
+  // Right rail: active modulations, editor for the selected source, voice settings at the bottom.
+  static constexpr float kModulationOverviewRatio = 0.36f;
+  int right_x = main_bounds.getRight() + voice_padding;
+  int right_width = left + width - voice_padding - right_x;
+  int modulation_area_height = main_height - knob_section_height - padding;
+  int overview_height = kModulationOverviewRatio * modulation_area_height;
+  modulation_overview_->setBounds(right_x, body_y, right_width, overview_height);
+  int editor_y = body_y + overview_height + padding;
+  modulation_interface_->setBounds(right_x, editor_y, right_width, modulation_area_height - overview_height - padding);
 
-  int portamento_width = 4 * (int)findValue(Skin::kModulationButtonWidth);
+  effects_strip_->setBounds(main_x, main_bounds.getBottom() + voice_padding,
+                            left + width - voice_padding - main_x, effects_strip_height);
+
+  int voice_y = body_y + main_height - knob_section_height;
+  int portamento_width = 4 * mod_width;
   int portamento_x = modulation_interface_->getRight() - portamento_width;
   portamento_section_->setBounds(portamento_x, voice_y, portamento_width, knob_section_height);
 
   int voice_width = modulation_interface_->getWidth() - portamento_width - padding;
-  voice_section_->setBounds(modulation_interface_->getX(), voice_y, voice_width, knob_section_height);
-
-  bend_section_->setBounds(left + voice_padding, top + height - knob_section_height - padding,
-                           extra_mod_width, knob_section_height);
-
-  int extra_mod_height = height - top_height - knob_section_height - padding - 1;
-  extra_mod_section_->setBounds(left + voice_padding, top + top_height, extra_mod_width, extra_mod_height);
-
-  int keyboard_height = keyboard_section_height - voice_padding - padding;
-  int keyboard_x = extra_mod_section_->getRight() + voice_padding;
-  int keyboard_width = modulation_interface_->getRight() - keyboard_x;
-  keyboard_interface_->setBounds(keyboard_x, top + height - keyboard_height - padding, keyboard_width, keyboard_height);
+  voice_section_->setBounds(right_x, voice_y, voice_width, knob_section_height);
 
   about_section_->setBounds(bounds);
   update_check_section_->setBounds(bounds);
@@ -501,7 +524,7 @@ void FullInterface::resized() {
 
   if (synthesis_interface_) {
     for (int i = 0; i < vital::kNumOscillators; ++i)
-      master_controls_interface_->setOscillatorBounds(i, synthesis_interface_->getOscillatorBounds(i));
+      master_controls_interface_->setOscillatorBounds(i, synthesis_interface_->getOscillatorStackBounds(i));
   }
   master_controls_interface_->setBounds(main_bounds);
 
@@ -670,6 +693,7 @@ void FullInterface::clearTemporaryTab(int current_tab) {
   preset_browser_->setVisible(false);
   bank_exporter_->setVisible(false);
   modulation_interface_->setVisible(true);
+  modulation_overview_->setVisible(true);
   portamento_section_->setVisible(true);
   voice_section_->setVisible(true);
   tabSelected(current_tab);
@@ -679,6 +703,7 @@ void FullInterface::setPresetBrowserVisibility(bool visible, int current_tab) {
   ScopedLock lock(open_gl_critical_section_);
   preset_browser_->setVisible(visible);
   modulation_interface_->setVisible(!visible);
+  modulation_overview_->setVisible(!visible);
   portamento_section_->setVisible(!visible);
   voice_section_->setVisible(!visible);
   synthesis_interface_->setVisible(!visible);
@@ -700,6 +725,7 @@ void FullInterface::setBankExporterVisibility(bool visible, int current_tab) {
   ScopedLock lock(open_gl_critical_section_);
   bank_exporter_->setVisible(visible);
   modulation_interface_->setVisible(!visible);
+  modulation_overview_->setVisible(!visible);
   portamento_section_->setVisible(!visible);
   voice_section_->setVisible(!visible);
   synthesis_interface_->setVisible(!visible);
@@ -766,7 +792,9 @@ void FullInterface::showFullScreenSection(SynthSection* full_screen) {
   header_->setVisible(show_rest);
   synthesis_interface_->setVisible(show_rest);
   modulation_interface_->setVisible(show_rest);
-  keyboard_interface_->setVisible(show_rest);
+  modulation_sources_->setVisible(show_rest);
+  modulation_overview_->setVisible(show_rest);
+  effects_strip_->setVisible(show_rest);
   extra_mod_section_->setVisible(show_rest);
   modulation_manager_->setVisible(show_rest);
   voice_section_->setVisible(show_rest);
@@ -787,7 +815,9 @@ void FullInterface::showWavetableEditSection(int index) {
   header_->setVisible(show_rest);
   synthesis_interface_->setVisible(show_rest);
   modulation_interface_->setVisible(show_rest);
-  keyboard_interface_->setVisible(show_rest);
+  modulation_sources_->setVisible(show_rest);
+  modulation_overview_->setVisible(show_rest);
+  effects_strip_->setVisible(show_rest);
   extra_mod_section_->setVisible(show_rest);
   modulation_manager_->setVisible(show_rest);
   voice_section_->setVisible(show_rest);
@@ -935,8 +965,10 @@ void FullInterface::hideDisplay(bool primary) {
 void FullInterface::modulationChanged() {
   if (modulation_matrix_)
     modulation_matrix_->updateModulations();
-  if (modulation_interface_)
-    modulation_interface_->checkNumShown();
+  if (modulation_sources_)
+    modulation_sources_->checkNumShown();
+  if (modulation_overview_)
+    modulation_overview_->updateModulations();
   if (modulation_manager_)
     modulation_manager_->reset();
 }
@@ -944,6 +976,8 @@ void FullInterface::modulationChanged() {
 void FullInterface::modulationValueChanged(int index) {
   if (modulation_matrix_)
     modulation_matrix_->updateModulationValue(index);
+  if (modulation_overview_)
+    modulation_overview_->updateModulations();
   if (modulation_manager_)
     modulation_manager_->setModulationAmounts();
 }

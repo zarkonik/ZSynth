@@ -52,6 +52,11 @@ class ModulationTabSelector : public SynthSection, public ModulationButton::List
 
     void setVertical(bool vertical) { vertical_ = vertical; }
     void enableSelections() { selections_enabled_ = true; modulation_buttons_[0]->select(true); }
+    void clearSelection() {
+      for (auto& button : modulation_buttons_)
+        button->select(false);
+      repaintBackground();
+    }
     void setMinModulationsShown(int num) { min_modulations_shown_ = num; }
 
     void connectRight(bool connect) {

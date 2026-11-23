@@ -536,6 +536,13 @@ OscillatorSection::OscillatorSection(Authentication* auth,
 
 OscillatorSection::~OscillatorSection() = default;
 
+int OscillatorSection::getJointControlHeight() {
+  // Height the pitch, unison and phase controls have in a standard size section, kept when the section is taller.
+  int widget_margin = findValue(Skin::kWidgetMargin);
+  int label_height = findValue(Skin::kLabelBackgroundHeight);
+  return getKnobSectionHeight() - label_height - 3 * widget_margin;
+}
+
 void OscillatorSection::setSkinValues(const Skin& skin, bool top_level) {
   SynthSection::setSkinValues(skin, top_level);
   float horizontal_angle = skin.getValue(Skin::kWavetableHorizontalAngle);
@@ -579,7 +586,7 @@ void OscillatorSection::paintBackground(Graphics& g) {
   int top_row_width = level_pan_width - 2 * widget_margin;
   int section2_x = getWidth() - 2 * top_row_width - 2 * widget_margin;
   int top_row_y = widget_margin;
-  int top_row_height = level_->getY() - top_row_y;
+  int top_row_height = std::min(level_->getY() - top_row_y, getJointControlHeight());
   int phase_x = section2_x + top_row_width + widget_margin;
   int unison_x = section2_x;
 
@@ -661,7 +668,7 @@ void OscillatorSection::resized() {
   edit_button_->setBounds(edit_x, widget_margin + wave_section_height - text_height, text_height, text_height);
 
   int top_row_y = widget_margin;
-  int text_section_height = knob_y - widget_margin;
+  int text_section_height = std::min(knob_y - widget_margin, getJointControlHeight());
   placeJointControls(title_width + widget_margin, top_row_y, level_pan_width - 2 * widget_margin, text_section_height,
                      transpose_.get(), tune_.get(), transpose_quantize_button_.get());
 

@@ -43,29 +43,46 @@ SynthesisInterface::SynthesisInterface(Authentication* auth,
   addSubSection(sample_section_.get());
   sample_section_->addListener(this);
 
+  oscillator_tabs_ = std::make_unique<TabSelector>("oscillator_tabs");
+  addAndMakeVisible(oscillator_tabs_.get());
+  addOpenGlComponent(oscillator_tabs_->getImageComponent());
+  oscillator_tabs_->setSliderStyle(Slider::LinearBar);
+  oscillator_tabs_->setRange(0, vital::kNumOscillators - 1);
+  oscillator_tabs_->addListener(this);
+  oscillator_tabs_->setNames({"OSC 1", "OSC 2", "OSC 3"});
+  oscillator_tabs_->setFontHeightPercent(0.42f);
+  oscillator_tabs_->setScrollWheelEnabled(false);
+  showOscillator(0);
+
   setOpaque(false);
 }
 
 SynthesisInterface::~SynthesisInterface() { }
 
 void SynthesisInterface::paintBackground(Graphics& g) {
+  paintBody(g, oscillator_tabs_->getBounds());
   paintChildrenBackgrounds(g);
 }
 
 void SynthesisInterface::resized() {
+  // The selected oscillator gets extra height so its wavetable view is large.
+  static constexpr float kOscillatorHeightMultiple = 2.5f;
+
   int padding = getPadding();
   int active_width = getWidth() - padding;
   int width_left = (active_width - padding) / 2;
   int width_right = active_width - width_left;
   int right_x = width_left + padding;
 
-  int oscillator_margin = oscillators_[0]->findValue(Skin::kWidgetMargin);
-  int oscillator_height = 2 * (int)oscillators_[0]->getKnobSectionHeight() - oscillator_margin;
+  int tab_height = getTitleWidth();
+  oscillator_tabs_->setBounds(0, 0, getWidth(), tab_height);
 
+  int oscillator_y = tab_height + padding;
+  int oscillator_height = kOscillatorHeightMultiple * getOscillatorStackBounds(0).getHeight();
   for (int i = 0; i < vital::kNumOscillators; ++i)
-    oscillators_[i]->setBounds(0, i * (oscillator_height + padding), getWidth(), oscillator_height);
+    oscillators_[i]->setBounds(0, oscillator_y, getWidth(), oscillator_height);
 
-  int sample_y = oscillators_[vital::kNumOscillators - 1]->getBottom() + padding;
+  int sample_y = oscillator_y + oscillator_height + padding;
   int sample_height = sample_section_->getKnobSectionHeight();
   int filter_y = sample_y + sample_height + findValue(Skin::kLargePadding);
   int filter_height = getHeight() - filter_y;
@@ -75,6 +92,25 @@ void SynthesisInterface::resized() {
   filter_section_1_->setBounds(0, filter_y, width_left, filter_height);
   filter_section_2_->setBounds(right_x, filter_y, width_right, filter_height);
   SynthSection::resized();
+}
+
+Rectangle<int> SynthesisInterface::getOscillatorStackBounds(int index) {
+  int oscillator_margin = oscillators_[0]->findValue(Skin::kWidgetMargin);
+  int oscillator_height = 2 * (int)oscillators_[0]->getKnobSectionHeight() - oscillator_margin;
+  return Rectangle<int>(0, index * (oscillator_height + getPadding()), getWidth(), oscillator_height);
+}
+
+void SynthesisInterface::sliderValueChanged(Slider* moved_slider) {
+  if (moved_slider == oscillator_tabs_.get())
+    showOscillator(static_cast<int>(std::round(oscillator_tabs_->getValue())));
+  else
+    SynthSection::sliderValueChanged(moved_slider);
+}
+
+void SynthesisInterface::showOscillator(int index) {
+  for (int i = 0; i < vital::kNumOscillators; ++i)
+    oscillators_[i]->setVisible(i == index);
+  repaintBackground();
 }
 
 void SynthesisInterface::visibilityChanged() {

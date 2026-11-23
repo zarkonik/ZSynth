@@ -44,6 +44,47 @@ class Paths {
       return path;
     }
 
+    // ZSynth logo ring: a hexagon outline in the same kLogoWidth square frame as the letter.
+    static Path zsynthRing() {
+      static constexpr float kOuterRadius = 830.0f;
+      static constexpr float kInnerRadius = 715.0f;
+      float center = kLogoWidth / 2.0f;
+
+      Path path;
+      path.setUsingNonZeroWinding(false);
+      for (float radius : { kOuterRadius, kInnerRadius }) {
+        for (int i = 0; i < 6; ++i) {
+          float angle = MathConstants<float>::pi * (i / 3.0f - 0.5f);
+          Point<float> point(center + radius * std::cos(angle), center + radius * std::sin(angle));
+          if (i == 0)
+            path.startNewSubPath(point);
+          else
+            path.lineTo(point);
+        }
+        path.closeSubPath();
+      }
+      path.addLineSegment(Line<float>(0.0f, 0.0f, 0.0f, 0.0f), 0.2f);
+      path.addLineSegment(Line<float>(kLogoWidth, kLogoWidth, kLogoWidth, kLogoWidth), 0.2f);
+      return path;
+    }
+
+    // ZSynth logo letter: a geometric Z centered in the ring.
+    static Path zsynthLetter() {
+      static const float kPoints[][2] = {
+        { 520.0f, 500.0f }, { 1180.0f, 500.0f }, { 1180.0f, 640.0f }, { 745.0f, 1060.0f }, { 1180.0f, 1060.0f },
+        { 1180.0f, 1200.0f }, { 520.0f, 1200.0f }, { 520.0f, 1060.0f }, { 955.0f, 640.0f }, { 520.0f, 640.0f }
+      };
+
+      Path path;
+      path.startNewSubPath(kPoints[0][0], kPoints[0][1]);
+      for (int i = 1; i < sizeof(kPoints) / sizeof(kPoints[0]); ++i)
+        path.lineTo(kPoints[i][0], kPoints[i][1]);
+      path.closeSubPath();
+      path.addLineSegment(Line<float>(0.0f, 0.0f, 0.0f, 0.0f), 0.2f);
+      path.addLineSegment(Line<float>(kLogoWidth, kLogoWidth, kLogoWidth, kLogoWidth), 0.2f);
+      return path;
+    }
+
     static Path vitalWord() {
       return fromSvgData((const void*)BinaryData::vital_word_svg, BinaryData::vital_word_svgSize);
     }

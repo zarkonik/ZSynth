@@ -107,6 +107,7 @@ class OscillatorSection : public SynthSection, public PresetSelector::Listener,
     Rectangle<float> getWavetableRelativeBounds();
 
   private:
+    int getJointControlHeight();
     void showTtwtSettings();
     void setupSpectralMorph();
     void setupDistortion();
