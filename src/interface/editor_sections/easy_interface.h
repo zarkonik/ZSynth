@@ -38,13 +38,21 @@ class EasyPanel : public SynthSection {
     void paintBackground(Graphics& g) override;
     void sliderValueChanged(Slider* moved_slider) override;
     void buttonClicked(Button* clicked_button) override;
+    void mouseDown(const MouseEvent& e) override;
+    void loadFile(const File& file) override;
+    File getCurrentFile() override;
+    std::string getFileAuthor() override;
 
     void addPanelSlider(SynthSlider* slider) { addSlider(slider); }
     void addPanelButton(OpenGlToggleButton* button) { addButton(button); }
     void addPanelButton(OpenGlShapeButton* button) { addButton(button); }
     void addPanelComponent(OpenGlComponent* component) { addOpenGlComponent(component); }
     void addLabel(Component* component, const String& text) { labels_.push_back({ component, text }); }
+    void setLabel(Component* component, const String& text);
+    void removeLabel(Component* component);
+    void addCaption(Component* component, const String& text) { captions_.push_back({ component, text }); }
     void setPowerButton(Component* power_button) { power_button_ = power_button; }
+    void setInlineTitle(bool inline_title) { inline_title_ = inline_title; }
 
     // A framed selector: a caption over a menu button, outlined in the accent colour while in use.
     void addSelectorFrame(Component* button, const String& caption) { frames_.push_back({ button, caption }); }
@@ -55,6 +63,10 @@ class EasyPanel : public SynthSection {
 
     std::function<bool(Slider*)> slider_handler;
     std::function<bool(Button*)> button_handler;
+    std::function<void(Button*)> button_changed;
+    std::function<void(const MouseEvent&)> mouse_down;
+    std::function<void()> file_loaded;
+    SynthSection* file_owner = nullptr;
 
   private:
     struct SelectorFrame {
@@ -67,8 +79,10 @@ class EasyPanel : public SynthSection {
     void paintSelectorFrames(Graphics& g);
 
     String title_;
+    bool inline_title_ = false;
     Component* power_button_;
     std::vector<std::pair<Component*, String>> labels_;
+    std::vector<std::pair<Component*, String>> captions_;
     std::vector<SelectorFrame> frames_;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EasyPanel)
@@ -76,13 +90,14 @@ class EasyPanel : public SynthSection {
 
 // The EASY page: one screen with the essential controls of the synth. Every knob drives the same
 // engine parameter as its ADVANCED counterpart, so presets behave the same in both modes.
-class EasyInterface : public SynthSection {
+class EasyInterface : public SynthSection, public TextEditor::Listener {
   public:
     static constexpr int kNumOscillators = 2;
     static constexpr int kNumEffects = 4;
     static constexpr int kNumFilterTypes = 3;
     static constexpr int kNumLfoShapes = 4;
     static constexpr int kNumLfos = 2;
+    static constexpr int kNumMacros = 4;
 
     EasyInterface(SynthGuiData* synth_data);
     ~EasyInterface();
@@ -96,8 +111,12 @@ class EasyInterface : public SynthSection {
     void setValue(const std::string& name, vital::mono_float value, NotificationType notification) override;
     void setSkinValues(const Skin& skin, bool top_level) override;
 
+    void textEditorReturnKeyPressed(TextEditor& editor) override;
+    void textEditorFocusLost(TextEditor& editor) override;
+    void textEditorEscapeKeyPressed(TextEditor& editor) override;
+
     void setOscillatorSections(OscillatorSection* first, OscillatorSection* second);
-    void updateModulations();
+    void updateModulations(bool keep_selection = true);
 
   private:
     struct OscillatorControls {
@@ -114,8 +133,10 @@ class EasyInterface : public SynthSection {
       // Warp (phase distortion) and morph (spectral) types, chosen from menus.
       std::unique_ptr<SynthSlider> distortion_type;
       std::unique_ptr<SynthSlider> spectral_morph_type;
+      std::unique_ptr<OpenGlToggleButton> shape_button;
       std::unique_ptr<OpenGlToggleButton> warp_button;
       std::unique_ptr<OpenGlToggleButton> morph_button;
+      std::unique_ptr<OpenGlToggleButton> voices_button;
       std::unique_ptr<Wavetable3d> wavetable;
       std::unique_ptr<PlainTextComponent> name;
       std::unique_ptr<OpenGlShapeButton> prev;
@@ -152,7 +173,10 @@ class EasyInterface : public SynthSection {
     struct SimpleModulation {
       std::string source;
       std::vector<ModulationTarget> targets;
-      int target_index = 0;
+      int target_index = -1;
+      std::string other_destination;
+      int extra_connections = 0;
+      String text_prefix = "TO: ";
       std::unique_ptr<SynthSlider> amount;
       std::unique_ptr<OpenGlToggleButton> target_button;
     };
@@ -191,10 +215,12 @@ class EasyInterface : public SynthSection {
     void createEnvelope(EnvelopeControls& envelope, const std::string& prefix, const String& title,
                         const vital::output_map& mono_modulations, const vital::output_map& poly_modulations);
     void createModulation(SimpleModulation& modulation, EasyPanel* panel, const std::string& source,
-                          std::vector<ModulationTarget> targets, const std::string& default_destination);
+                          std::vector<ModulationTarget> targets);
     void createLfo(int index, SynthGuiData* synth_data, const vital::output_map& mono_modulations,
-                   const vital::output_map& poly_modulations, const std::string& default_destination);
+                   const vital::output_map& poly_modulations);
     void createEffect(int index);
+    void createVoicePanel();
+    void createMacroPanel();
 
     void layoutTitleRow(EasyPanel* panel, Component* power_button, Component* right_component, int right_width);
     Rectangle<int> getDisplayBounds(EasyPanel* panel);
@@ -203,11 +229,16 @@ class EasyInterface : public SynthSection {
     void layoutEnvelope(EnvelopeControls& envelope, std::vector<Component*> extra_knobs);
     void layoutLfo(LfoControls& lfo);
     void layoutEffects();
+    void layoutStrip(int height);
 
     bool handleSlider(Slider* slider);
     bool handleButton(Button* button);
 
-    void syncModulation(SimpleModulation& modulation);
+    std::vector<SimpleModulation*> getSimpleModulations();
+    std::vector<std::string> getModulationDestinations(const SimpleModulation& modulation);
+    bool isDestinationActive(const std::string& destination);
+    void updateTargetTexts();
+    void syncModulation(SimpleModulation& modulation, bool keep_selection);
     void setModulationAmount(SimpleModulation& modulation);
     void selectModulationTarget(SimpleModulation& modulation, int index);
     void showTargetMenu(SimpleModulation& modulation);
@@ -224,6 +255,15 @@ class EasyInterface : public SynthSection {
     void selectWarp(int oscillator_index, int type);
     void selectMorph(int oscillator_index, int type);
     void updateOscillatorTypes();
+
+    void showVoicesMenu(int oscillator_index);
+    void showWavetableBrowser(int oscillator_index);
+    void showShapeMenu(int oscillator_index);
+    void selectShape(int oscillator_index, int shape_index);
+    void updateVoices();
+    void updateMacroNames();
+    void startMacroNameEdit(int index);
+    void saveMacroName();
 
     bool changing_modulation_ = false;
     OscillatorControls oscillators_[kNumOscillators];
@@ -253,6 +293,21 @@ class EasyInterface : public SynthSection {
     std::unique_ptr<EasyPanel> effects_panel_;
     EffectControls effects_[kNumEffects];
     int selected_effect_ = kNumEffects - 1;
+
+    std::unique_ptr<EasyPanel> voice_panel_;
+    std::unique_ptr<OpenGlToggleButton> mono_button_;
+    std::unique_ptr<SynthButton> legato_;
+    std::unique_ptr<SynthSlider> polyphony_;
+    std::unique_ptr<SynthSlider> glide_;
+    std::unique_ptr<SynthSlider> volume_;
+    int last_polyphony_ = 8;
+
+    std::unique_ptr<EasyPanel> macro_panel_;
+    std::unique_ptr<SynthSlider> macros_[kNumMacros];
+    SimpleModulation macro_modulations_[kNumMacros];
+    std::unique_ptr<OpenGlToggleButton> macro_name_buttons_[kNumMacros];
+    std::unique_ptr<OpenGlTextEditor> macro_name_editor_;
+    int editing_macro_ = -1;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EasyInterface)
 };

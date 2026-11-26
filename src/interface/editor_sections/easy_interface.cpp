@@ -19,7 +19,10 @@
 #include "envelope_editor.h"
 #include "filter_response.h"
 #include "fonts.h"
+#include "full_interface.h"
 #include "lfo_editor.h"
+#include "load_save.h"
+#include "wave_frame.h"
 #include "line_generator.h"
 #include "modulation_connection_processor.h"
 #include "oscillator_section.h"
@@ -90,9 +93,18 @@ namespace {
   const char* kEasyLfoShapeNames[EasyInterface::kNumLfoShapes] = { "SINE", "TRI", "SAW", "SQR" };
 
   // Groups of the modulation target menu.
-  const char* kEasyTargetGroupNames[] = { "OSC A", "OSC B", "OSC A+B", "FILTER" };
+  const char* kEasyTargetGroupNames[] = { "OSC A", "OSC B", "OSC A+B", "FILTER", "FX" };
   constexpr int kEasyBothOscillatorsGroup = 2;
   constexpr int kEasyFilterGroup = 3;
+  constexpr int kEasyEffectsGroup = 4;
+
+  const std::pair<const char*, const char*> kEasyModuleSwitches[] = {
+    { "osc_1_", "osc_1_on" }, { "osc_2_", "osc_2_on" }, { "osc_3_", "osc_3_on" },
+    { "filter_1_", "filter_1_on" }, { "filter_2_", "filter_2_on" }, { "filter_fx_", "filter_fx_on" },
+    { "distortion_", "distortion_on" }, { "compressor_", "compressor_on" }, { "chorus_", "chorus_on" },
+    { "delay_", "delay_on" }, { "reverb_", "reverb_on" }, { "flanger_", "flanger_on" },
+    { "phaser_", "phaser_on" }, { "eq_", "eq_on" }
+  };
 
   // Column widths of the two rows, relative to each other.
   const std::vector<float> kEasyTopRowWeights = { 315.0f, 315.0f, 330.0f, 370.0f };
@@ -103,6 +115,29 @@ namespace {
   constexpr float kEasyTypeCaptionRatio = 0.4f;
   constexpr float kEasyTypeButtonFontSize = 11.0f;
   constexpr float kEasyEffectTabRatio = 0.8f;
+  constexpr float kEasyVoiceStripRatio = 0.3f;
+  constexpr float kEasyMacroKnobRatio = 1.25f;
+  constexpr float kEasyStripTitleRatio = 2.6f;
+  constexpr int kEasyMaxUnisonVoices = 16;
+  constexpr int kEasyBrowserWidth = 600;
+  constexpr int kEasyBrowserHeight = 400;
+
+  struct EasyShape {
+    const char* name;
+    const char* short_name;
+    vital::PredefinedWaveFrames::Shape shape;
+  };
+
+  const EasyShape kEasyShapes[] = {
+    { "Sine", "SINE", vital::PredefinedWaveFrames::kSin },
+    { "Triangle", "TRIANGLE", vital::PredefinedWaveFrames::kTriangle },
+    { "Saw", "SAW", vital::PredefinedWaveFrames::kSaw },
+    { "Square", "SQUARE", vital::PredefinedWaveFrames::kSquare },
+    { "Pulse", "PULSE", vital::PredefinedWaveFrames::kPulse },
+    { "Saturated Sine", "SAT SINE", vital::PredefinedWaveFrames::kSaturatedSin }
+  };
+  constexpr int kEasyNumShapes = sizeof(kEasyShapes) / sizeof(kEasyShapes[0]);
+  constexpr int kEasyBrowseWavetablesId = 100;
   constexpr float kEasyEffectKnobSlotRatio = 1.4f;
   constexpr float kEasyTitleTextRatio = 0.45f;
   constexpr float kEasyPowerButtonRatio = 0.5f;
@@ -122,7 +157,8 @@ void EasyPanel::paintBackground(Graphics& g) {
   int title_x = power_button_ ? power_button_->getRight() + margin : 2 * margin;
   g.setColour(findColour(Skin::kHeadingText, true));
   g.setFont(Fonts::instance()->proportional_regular().withPointHeight(title_height * kEasyTitleTextRatio));
-  g.drawText(title_, title_x, 0, getWidth() - title_x, title_height, Justification::centredLeft);
+  g.drawText(title_, title_x, 0, getWidth() - title_x, inline_title_ ? getHeight() : title_height,
+             Justification::centredLeft);
 
   paintSelectorFrames(g);
 
@@ -130,6 +166,14 @@ void EasyPanel::paintBackground(Graphics& g) {
   for (auto& label : labels_) {
     if (label.first->isVisible())
       drawLabelForComponent(g, label.second, label.first);
+  }
+
+  int caption_height = findValue(Skin::kLabelHeight) + margin;
+  g.setColour(findColour(Skin::kBodyText, true).withMultipliedAlpha(0.6f));
+  for (auto& caption : captions_) {
+    Rectangle<int> bounds = caption.first->getBounds();
+    g.drawText(caption.second, bounds.getX(), bounds.getY() - caption_height, bounds.getWidth(), caption_height,
+               Justification::centred, false);
   }
 
   paintKnobShadows(g);
@@ -160,6 +204,22 @@ void EasyPanel::paintSelectorFrames(Graphics& g) {
   }
 }
 
+void EasyPanel::setLabel(Component* component, const String& text) {
+  for (auto& label : labels_) {
+    if (label.first == component && label.second != text) {
+      label.second = text;
+      repaintBackground();
+    }
+  }
+}
+
+void EasyPanel::removeLabel(Component* component) {
+  labels_.erase(std::remove_if(labels_.begin(), labels_.end(),
+                               [component](const std::pair<Component*, String>& label) {
+                                 return label.first == component;
+                               }), labels_.end());
+}
+
 void EasyPanel::setSelectorFrameBounds(Component* button, Rectangle<int> bounds) {
   for (SelectorFrame& frame : frames_) {
     if (frame.button == button)
@@ -176,6 +236,28 @@ void EasyPanel::setSelectorFrameActive(Component* button, bool active) {
   }
 }
 
+void EasyPanel::mouseDown(const MouseEvent& e) {
+  if (mouse_down)
+    mouse_down(e);
+  else
+    SynthSection::mouseDown(e);
+}
+
+void EasyPanel::loadFile(const File& file) {
+  if (file_owner)
+    file_owner->loadFile(file);
+  if (file_loaded)
+    file_loaded();
+}
+
+File EasyPanel::getCurrentFile() {
+  return file_owner ? file_owner->getCurrentFile() : File();
+}
+
+std::string EasyPanel::getFileAuthor() {
+  return file_owner ? file_owner->getFileAuthor() : "";
+}
+
 void EasyPanel::sliderValueChanged(Slider* moved_slider) {
   if (slider_handler && slider_handler(moved_slider))
     return;
@@ -186,6 +268,8 @@ void EasyPanel::buttonClicked(Button* clicked_button) {
   if (button_handler && button_handler(clicked_button))
     return;
   SynthSection::buttonClicked(clicked_button);
+  if (button_changed)
+    button_changed(clicked_button);
 }
 
 EasyInterface::EasyInterface(SynthGuiData* synth_data) : SynthSection("easy_interface") {
@@ -233,18 +317,20 @@ EasyInterface::EasyInterface(SynthGuiData* synth_data) : SynthSection("easy_inte
 
   createEnvelope(amp_envelope_, "env_1", "AMP ENV", mono_modulations, poly_modulations);
   createEnvelope(mod_envelope_, "env_2", "MOD ENV", mono_modulations, poly_modulations);
-  createModulation(envelope_modulation_, mod_envelope_.panel.get(), "env_2", getModulationTargets(),
-                   "filter_1_cutoff");
+  createModulation(envelope_modulation_, mod_envelope_.panel.get(), "env_2", getModulationTargets());
 
   // One LFO per oscillator by default; either can be pointed at any target.
-  createLfo(0, synth_data, mono_modulations, poly_modulations, "osc_1_transpose");
-  createLfo(1, synth_data, mono_modulations, poly_modulations, "osc_2_transpose");
+  for (int i = 0; i < kNumLfos; ++i)
+    createLfo(i, synth_data, mono_modulations, poly_modulations);
 
   effects_panel_ = createPanel("easy_effects", "EFFECTS", Skin::kAllEffects);
   for (int i = 0; i < kNumEffects; ++i)
     createEffect(i);
+  createVoicePanel();
+  createMacroPanel();
   updateEffects();
   updateOscillatorTypes();
+  updateVoices();
 
   setOpaque(false);
 }
@@ -257,6 +343,7 @@ std::unique_ptr<EasyPanel> EasyInterface::createPanel(const String& name, const 
   addSubSection(panel.get());
   panel->slider_handler = [this](Slider* slider) { return handleSlider(slider); };
   panel->button_handler = [this](Button* button) { return handleButton(button); };
+  panel->button_changed = [this](Button*) { updateTargetTexts(); };
   return panel;
 }
 
@@ -294,23 +381,32 @@ void EasyInterface::createOscillator(int index, const vital::output_map& mono_mo
   createPowerButton(oscillator.on, panel, prefix + "_on");
   panel->setPowerButton(oscillator.on.get());
   createKnob(oscillator.transpose, panel, prefix + "_transpose", "PITCH");
+  createHiddenSlider(oscillator.wave_frame, panel, prefix + "_wave_frame");
   createKnob(oscillator.detune, panel, prefix + "_unison_detune", "DETUNE");
-  createKnob(oscillator.voices, panel, prefix + "_unison_voices", "VOICES");
   createKnob(oscillator.level, panel, prefix + "_level", "LEVEL");
   createKnob(oscillator.distortion, panel, prefix + "_distortion_amount", "WARP");
   createKnob(oscillator.spectral_morph, panel, prefix + "_spectral_morph_amount", "MORPH");
-  createHiddenSlider(oscillator.wave_frame, panel, prefix + "_wave_frame");
+  createHiddenSlider(oscillator.voices, panel, prefix + "_unison_voices");
+
+  oscillator.voices_button = std::make_unique<OpenGlToggleButton>("easy_" + prefix + "_voices");
+  oscillator.voices_button->setClickingTogglesState(false);
+  panel->addPanelButton(oscillator.voices_button.get());
   createHiddenSlider(oscillator.distortion_phase, panel, prefix + "_distortion_phase");
   createHiddenSlider(oscillator.distortion_type, panel, prefix + "_distortion_type");
   createHiddenSlider(oscillator.spectral_morph_type, panel, prefix + "_spectral_morph_type");
 
   // Not synth parameters: they open the type menus. They light up while a type other than None is chosen.
+  oscillator.shape_button = std::make_unique<OpenGlToggleButton>("easy_" + prefix + "_shape");
   oscillator.warp_button = std::make_unique<OpenGlToggleButton>("easy_" + prefix + "_warp_type");
   oscillator.morph_button = std::make_unique<OpenGlToggleButton>("easy_" + prefix + "_morph_type");
-  for (OpenGlToggleButton* button : { oscillator.warp_button.get(), oscillator.morph_button.get() }) {
+  for (OpenGlToggleButton* button : { oscillator.shape_button.get(), oscillator.warp_button.get(),
+                                      oscillator.morph_button.get() }) {
     button->setClickingTogglesState(false);
     panel->addPanelButton(button);
   }
+  oscillator.shape_button->setToggleState(true, dontSendNotification);
+  panel->addSelectorFrame(oscillator.shape_button.get(), "SHAPE");
+  panel->setSelectorFrameActive(oscillator.shape_button.get(), true);
   panel->addSelectorFrame(oscillator.warp_button.get(), "WARP");
   panel->addSelectorFrame(oscillator.morph_button.get(), "MORPH");
 
@@ -324,7 +420,13 @@ void EasyInterface::createOscillator(int index, const vital::output_map& mono_mo
 
   oscillator.name = std::make_unique<PlainTextComponent>("wavetable_name", "");
   oscillator.name->setFontType(PlainTextComponent::kLight);
+  oscillator.name->setInterceptsMouseClicks(false, false);
   panel->addPanelComponent(oscillator.name.get());
+  panel->file_loaded = [this]() { updateWavetableNames(); };
+  panel->mouse_down = [this, index](const MouseEvent& e) {
+    if (oscillators_[index].name->getBounds().contains(e.getPosition()))
+      showWavetableBrowser(index);
+  };
 
   oscillator.prev = std::make_unique<OpenGlShapeButton>("easy_prev_wavetable");
   panel->addPanelButton(oscillator.prev.get());
@@ -396,18 +498,27 @@ std::vector<EasyInterface::ModulationTarget> EasyInterface::getModulationTargets
 
   targets.push_back({ "Filter Cutoff", "Cutoff", { "filter_1_cutoff" }, kEasyFilterGroup });
   targets.push_back({ "Filter Resonance", "Resonance", { "filter_1_resonance" }, kEasyFilterGroup });
+  targets.push_back({ "Filter Drive", "Drive", { "filter_1_drive" }, kEasyFilterGroup });
+
+  static const std::pair<const char*, const char*> kEffectTargets[] = {
+    { "Dist Drive", "distortion_drive" },
+    { "Dist Mix", "distortion_mix" },
+    { "OTT Mix", "compressor_mix" },
+    { "Chorus Mix", "chorus_dry_wet" },
+    { "Delay Mix", "delay_dry_wet" },
+    { "Delay Feedback", "delay_feedback" },
+    { "Reverb Mix", "reverb_dry_wet" },
+    { "Reverb Size", "reverb_size" }
+  };
+  for (const auto& target : kEffectTargets)
+    targets.push_back({ target.first, target.first, { target.second }, kEasyEffectsGroup });
   return targets;
 }
 
 void EasyInterface::createModulation(SimpleModulation& modulation, EasyPanel* panel, const std::string& source,
-                                     std::vector<ModulationTarget> targets, const std::string& default_destination) {
+                                     std::vector<ModulationTarget> targets) {
   modulation.source = source;
   modulation.targets = std::move(targets);
-  for (int i = 0; i < modulation.targets.size(); ++i) {
-    const std::vector<std::string>& destinations = modulation.targets[i].destinations;
-    if (destinations.size() == 1 && destinations[0] == default_destination)
-      modulation.target_index = i;
-  }
 
   // Not a synth parameter: it sets the amount of the source -> target connection.
   modulation.amount = std::make_unique<SynthSlider>("easy_" + source + "_amount");
@@ -429,7 +540,7 @@ void EasyInterface::createModulation(SimpleModulation& modulation, EasyPanel* pa
 }
 
 void EasyInterface::createLfo(int index, SynthGuiData* synth_data, const vital::output_map& mono_modulations,
-                              const vital::output_map& poly_modulations, const std::string& default_destination) {
+                              const vital::output_map& poly_modulations) {
   LfoControls& lfo = lfos_[index];
   lfo.prefix = "lfo_" + std::to_string(index + 1);
   lfo.panel = createPanel("easy_" + lfo.prefix, "LFO " + String(index + 1), Skin::kLfo);
@@ -454,7 +565,7 @@ void EasyInterface::createLfo(int index, SynthGuiData* synth_data, const vital::
   panel->addPanelComponent(lfo.editor.get());
   panel->addPanelComponent(lfo.editor->getTextEditorComponent());
 
-  createModulation(lfo.modulation, panel, lfo.prefix, getModulationTargets(), default_destination);
+  createModulation(lfo.modulation, panel, lfo.prefix, getModulationTargets());
 }
 
 void EasyInterface::createEffect(int index) {
@@ -483,6 +594,102 @@ void EasyInterface::createEffect(int index) {
       effect.layout.push_back(effect.knobs.back().get());
     }
   }
+}
+
+void EasyInterface::createVoicePanel() {
+  voice_panel_ = createPanel("easy_voice", "VOICE", Skin::kVoice);
+  EasyPanel* panel = voice_panel_.get();
+  panel->setInlineTitle(true);
+
+  mono_button_ = std::make_unique<OpenGlToggleButton>("easy_mono");
+  mono_button_->setText("MONO");
+  panel->addPanelButton(mono_button_.get());
+
+  legato_ = std::make_unique<SynthButton>("legato");
+  legato_->setText("LEGATO");
+  panel->addPanelButton(legato_.get());
+
+  createHiddenSlider(polyphony_, panel, "polyphony");
+  createKnob(glide_, panel, "portamento_time", "GLIDE");
+  createKnob(volume_, panel, "volume", "VOLUME");
+}
+
+void EasyInterface::createMacroPanel() {
+  macro_panel_ = createPanel("easy_macros", "MACROS", Skin::kVoice);
+  EasyPanel* panel = macro_panel_.get();
+  panel->setInlineTitle(true);
+
+  for (int i = 0; i < kNumMacros; ++i) {
+    std::string source = "macro_control_" + std::to_string(i + 1);
+    createKnob(macros_[i], panel, source, "MACRO " + String(i + 1));
+    macro_modulations_[i].text_prefix = "";
+    createModulation(macro_modulations_[i], panel, source, getModulationTargets());
+    panel->removeLabel(macro_modulations_[i].amount.get());
+    panel->removeLabel(macros_[i].get());
+    panel->addCaption(macros_[i].get(), "Macro name");
+
+    macro_name_buttons_[i] = std::make_unique<OpenGlToggleButton>("easy_macro_name_" + std::to_string(i + 1));
+    macro_name_buttons_[i]->setClickingTogglesState(false);
+    macro_name_buttons_[i]->setText("MACRO " + String(i + 1));
+    panel->addPanelButton(macro_name_buttons_[i].get());
+  }
+
+#if !defined(NO_TEXT_ENTRY)
+  macro_name_editor_ = std::make_unique<OpenGlTextEditor>("easy_macro_name");
+  macro_name_editor_->addListener(this);
+  macro_name_editor_->setSelectAllWhenFocused(true);
+  macro_name_editor_->setMultiLine(false, false);
+  macro_name_editor_->setJustification(Justification::centred);
+  panel->addChildComponent(macro_name_editor_.get());
+  panel->addPanelComponent(macro_name_editor_->getImageComponent());
+#endif
+}
+
+void EasyInterface::startMacroNameEdit(int index) {
+  if (macro_name_editor_ == nullptr)
+    return;
+
+  EasyPanel* panel = macro_panel_.get();
+  SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
+  String name = parent ? parent->getSynth()->getMacroName(index) : String();
+
+  editing_macro_ = index;
+  float text_height = panel->findValue(Skin::kLabelHeight);
+  macro_name_editor_->setFont(Fonts::instance()->proportional_regular().withPointHeight(text_height));
+  macro_name_editor_->setText(name);
+  macro_name_editor_->setBounds(macro_name_buttons_[index]->getBounds());
+  macro_name_editor_->setVisible(true);
+  macro_name_editor_->grabKeyboardFocus();
+}
+
+void EasyInterface::saveMacroName() {
+  if (macro_name_editor_ == nullptr || editing_macro_ < 0)
+    return;
+
+  int index = editing_macro_;
+  editing_macro_ = -1;
+  macro_name_editor_->setVisible(false);
+
+  String text = macro_name_editor_->getText().trim().toUpperCase();
+  SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
+  if (text.isEmpty() || parent == nullptr)
+    return;
+
+  parent->getSynth()->setMacroName(index, text);
+  updateMacroNames();
+}
+
+void EasyInterface::textEditorReturnKeyPressed(TextEditor& editor) {
+  saveMacroName();
+}
+
+void EasyInterface::textEditorFocusLost(TextEditor& editor) {
+  saveMacroName();
+}
+
+void EasyInterface::textEditorEscapeKeyPressed(TextEditor& editor) {
+  editing_macro_ = -1;
+  macro_name_editor_->setVisible(false);
 }
 
 void EasyInterface::paintBackground(Graphics& g) {
@@ -527,9 +734,14 @@ void EasyInterface::layoutOscillator(OscillatorControls& oscillator) {
   layoutTitleRow(panel, oscillator.on.get(), nullptr, 0);
 
   int button_size = title_height * 0.6f;
-  int group_width = panel->getWidth() * 0.6f;
+  int group_width = panel->getWidth() * 0.5f;
   int group_x = panel->getWidth() - 2 * margin - group_width;
   int button_y = (title_height - button_size) / 2;
+
+  int voices_width = title_height * 1.3f;
+  int voices_height = title_height * kEasyTitleButtonRatio;
+  oscillator.voices_button->setBounds(group_x - 2 * margin - voices_width, (title_height - voices_height) / 2,
+                                      voices_width, voices_height);
   oscillator.prev->setBounds(group_x, button_y, button_size, button_size);
   oscillator.next->setBounds(group_x + group_width - button_size, button_y, button_size, button_size);
   oscillator.name->setBounds(oscillator.prev->getRight(), 0,
@@ -542,18 +754,21 @@ void EasyInterface::layoutOscillator(OscillatorControls& oscillator) {
   int block_y = display.getBottom() - block_height;
   oscillator.wavetable->setBounds(display.withBottom(block_y - margin));
 
-  int half_width = (display.getWidth() - margin) / 2;
   int caption_height = block_height * kEasyTypeCaptionRatio;
-  Rectangle<int> warp_frame(display.getX(), block_y, half_width, block_height);
-  Rectangle<int> morph_frame(display.getRight() - half_width, block_y, half_width, block_height);
-  oscillator.warp_button->setBounds(warp_frame.withTrimmedTop(caption_height).reduced(margin));
-  oscillator.morph_button->setBounds(morph_frame.withTrimmedTop(caption_height).reduced(margin));
-  panel->setSelectorFrameBounds(oscillator.warp_button.get(), warp_frame);
-  panel->setSelectorFrameBounds(oscillator.morph_button.get(), morph_frame);
+  float frame_width = (display.getWidth() - 2.0f * margin) / 3.0f;
+  OpenGlToggleButton* frame_buttons[] = { oscillator.shape_button.get(), oscillator.warp_button.get(),
+                                          oscillator.morph_button.get() };
+  for (int i = 0; i < 3; ++i) {
+    int x = display.getX() + std::round(i * (frame_width + margin));
+    int right = display.getX() + std::round(i * (frame_width + margin) + frame_width);
+    Rectangle<int> frame(x, block_y, right - x, block_height);
+    frame_buttons[i]->setBounds(frame.withTrimmedTop(caption_height).reduced(margin));
+    panel->setSelectorFrameBounds(frame_buttons[i], frame);
+  }
 
   placeKnobsInArea(getKnobRowBounds(panel), { oscillator.transpose.get(), oscillator.detune.get(),
-                                              oscillator.voices.get(), oscillator.level.get(),
-                                              oscillator.distortion.get(), oscillator.spectral_morph.get() });
+                                              oscillator.level.get(), oscillator.distortion.get(),
+                                              oscillator.spectral_morph.get() });
 }
 
 void EasyInterface::layoutEnvelope(EnvelopeControls& envelope, std::vector<Component*> extra_knobs) {
@@ -619,9 +834,57 @@ void EasyInterface::layoutEffects() {
   }
 }
 
+void EasyInterface::layoutStrip(int height) {
+  int padding = findValue(Skin::kLargePadding);
+  int voice_width = getWidth() * kEasyVoiceStripRatio;
+  voice_panel_->setBounds(0, 0, voice_width, height);
+  macro_panel_->setBounds(voice_width + padding, 0, getWidth() - voice_width - padding, height);
+
+  EasyPanel* voice = voice_panel_.get();
+  int margin = voice->findValue(Skin::kWidgetMargin);
+  int knob_height = voice->getKnobSectionHeight();
+  int title_width = voice->getTitleHeight() * kEasyStripTitleRatio;
+  int button_width = voice->getTitleHeight() * 2.0f;
+  int button_height = voice->getTitleHeight() * kEasyTitleButtonRatio;
+  int button_y = (height - button_height) / 2;
+  mono_button_->setBounds(title_width, button_y, button_width, button_height);
+  legato_->setBounds(mono_button_->getRight() + margin, button_y, button_width, button_height);
+  int knob_slot = knob_height * kEasyEffectKnobSlotRatio;
+  int knobs_x = legato_->getRight() + 2 * margin;
+  int knobs_width = std::min(voice->getWidth() - knobs_x - margin, 2 * knob_slot);
+  placeKnobsInArea(Rectangle<int>(knobs_x, (height - knob_height) / 2, knobs_width, knob_height),
+                   { glide_.get(), volume_.get() });
+
+  EasyPanel* macros = macro_panel_.get();
+  int macro_title_width = macros->getTitleHeight() * kEasyStripTitleRatio;
+  int macro_knob_height = macros->getKnobSectionHeight();
+  int macro_caption_height = macros->findValue(Skin::kLabelHeight) + margin;
+  int macro_y = macro_caption_height + (height - macro_caption_height - macro_knob_height) / 2;
+  float slot_width = (macros->getWidth() - macro_title_width - margin) / static_cast<float>(kNumMacros);
+  int knob_width = macro_knob_height * kEasyMacroKnobRatio;
+  for (int i = 0; i < kNumMacros; ++i) {
+    int x = macro_title_width + std::round(i * slot_width);
+    int right = macro_title_width + std::round((i + 1) * slot_width) - margin;
+    placeKnobsInArea(Rectangle<int>(x, macro_y, knob_width, macro_knob_height), { macros_[i].get() });
+    int amount_x = macros_[i]->getRight();
+    placeKnobsInArea(Rectangle<int>(amount_x, macro_y, right - amount_x, macro_knob_height),
+                     { macro_modulations_[i].amount.get() });
+    macro_modulations_[i].target_button->setBounds(macros->getLabelBackgroundBounds(
+        macro_modulations_[i].amount.get()));
+    macro_name_buttons_[i]->setBounds(macros->getLabelBackgroundBounds(macros_[i].get()));
+  }
+}
+
 void EasyInterface::resized() {
   int padding = findValue(Skin::kLargePadding);
-  int row_height = (getHeight() - padding) / 2;
+  int strip_margin = voice_panel_->findValue(Skin::kWidgetMargin);
+  int caption_height = macro_panel_->findValue(Skin::kLabelHeight) + strip_margin;
+  int strip_height = std::max(voice_panel_->getKnobSectionHeight(), macro_panel_->getKnobSectionHeight()) +
+                     2 * strip_margin + caption_height;
+  layoutStrip(strip_height);
+
+  int rows_y = strip_height + padding;
+  int row_height = (getHeight() - rows_y - padding) / 2;
 
   auto place_row = [this, padding](std::vector<EasyPanel*> panels, const std::vector<float>& weights,
                                    int y, int height) {
@@ -639,9 +902,9 @@ void EasyInterface::resized() {
   };
 
   place_row({ oscillators_[0].panel.get(), oscillators_[1].panel.get(), filter_panel_.get(),
-              amp_envelope_.panel.get() }, kEasyTopRowWeights, 0, row_height);
+              amp_envelope_.panel.get() }, kEasyTopRowWeights, rows_y, row_height);
   place_row({ mod_envelope_.panel.get(), lfos_[0].panel.get(), lfos_[1].panel.get(), effects_panel_.get() },
-            kEasyBottomRowWeights, row_height + padding, getHeight() - row_height - padding);
+            kEasyBottomRowWeights, rows_y + row_height + padding, getHeight() - rows_y - row_height - padding);
 
   for (OscillatorControls& oscillator : oscillators_)
     layoutOscillator(oscillator);
@@ -673,12 +936,15 @@ void EasyInterface::resized() {
 void EasyInterface::parentHierarchyChanged() {
   SynthSection::parentHierarchyChanged();
   updateWavetableNames();
+  updateMacroNames();
 }
 
 void EasyInterface::visibilityChanged() {
   // Wavetables can change on the ADVANCED page while this one is hidden.
-  if (isShowing())
+  if (isShowing()) {
     updateWavetableNames();
+    updateMacroNames();
+  }
 }
 
 void EasyInterface::reset() {
@@ -688,7 +954,7 @@ void EasyInterface::reset() {
   for (LfoControls& lfo : lfos_)
     lfo.editor->resetPositions();
   updateWavetableNames();
-  updateModulations();
+  updateModulations(false);
 }
 
 void EasyInterface::setAllValues(vital::control_map& controls) {
@@ -714,8 +980,10 @@ void EasyInterface::setAllValues(vital::control_map& controls) {
     updateLfoRate(lfo);
   updateEffects();
   updateOscillatorTypes();
+  updateVoices();
+  updateMacroNames();
   updateActiveDisplays();
-  updateModulations();
+  updateModulations(false);
 }
 
 void EasyInterface::setValue(const std::string& name, vital::mono_float value, NotificationType notification) {
@@ -727,7 +995,12 @@ void EasyInterface::setValue(const std::string& name, vital::mono_float value, N
     std::string prefix = "osc_" + std::to_string(i + 1);
     if (name == prefix + "_spectral_morph_type" || name == prefix + "_distortion_type")
       updateOscillatorTypes();
+    else if (name == prefix + "_unison_voices")
+      updateVoices();
   }
+
+  if (name == "polyphony")
+    updateVoices();
 
   if (name == "filter_1_model")
     filter_response_->setModel(static_cast<vital::constants::FilterModel>(static_cast<int>(value)));
@@ -745,6 +1018,9 @@ void EasyInterface::setValue(const std::string& name, vital::mono_float value, N
     if (definition.sync_parameter && name == definition.sync_parameter)
       updateEffects();
   }
+
+  if (name.size() > 3 && name.compare(name.size() - 3, 3, "_on") == 0)
+    updateTargetTexts();
 
   updateActiveDisplays();
 }
@@ -766,23 +1042,57 @@ void EasyInterface::setSkinValues(const Skin& skin, bool top_level) {
 void EasyInterface::setOscillatorSections(OscillatorSection* first, OscillatorSection* second) {
   oscillators_[0].section = first;
   oscillators_[1].section = second;
+  oscillators_[0].panel->file_owner = first;
+  oscillators_[1].panel->file_owner = second;
   updateWavetableNames();
 }
 
-void EasyInterface::updateModulations() {
-  syncModulation(envelope_modulation_);
+void EasyInterface::updateModulations(bool keep_selection) {
+  for (SimpleModulation* modulation : getSimpleModulations())
+    syncModulation(*modulation, keep_selection);
+}
+
+std::vector<std::string> EasyInterface::getModulationDestinations(const SimpleModulation& modulation) {
+  if (!modulation.other_destination.empty())
+    return { modulation.other_destination };
+  if (modulation.target_index >= 0)
+    return modulation.targets[modulation.target_index].destinations;
+  return {};
+}
+
+bool EasyInterface::isDestinationActive(const std::string& destination) {
+  SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
+  if (parent == nullptr)
+    return true;
+
+  vital::control_map& controls = parent->getSynth()->getControls();
+  for (const auto& module : kEasyModuleSwitches) {
+    if (destination.rfind(module.first, 0) == 0) {
+      auto control = controls.find(module.second);
+      return control == controls.end() || control->second->value() != 0.0f;
+    }
+  }
+  return true;
+}
+
+void EasyInterface::updateTargetTexts() {
+  for (SimpleModulation* modulation : getSimpleModulations())
+    updateTargetText(*modulation);
+}
+
+std::vector<EasyInterface::SimpleModulation*> EasyInterface::getSimpleModulations() {
+  std::vector<SimpleModulation*> modulations = { &envelope_modulation_ };
   for (LfoControls& lfo : lfos_)
-    syncModulation(lfo.modulation);
+    modulations.push_back(&lfo.modulation);
+  for (SimpleModulation& modulation : macro_modulations_)
+    modulations.push_back(&modulation);
+  return modulations;
 }
 
 bool EasyInterface::handleSlider(Slider* slider) {
-  if (slider == envelope_modulation_.amount.get()) {
-    setModulationAmount(envelope_modulation_);
-    return true;
-  }
-  for (LfoControls& lfo : lfos_) {
-    if (slider == lfo.modulation.amount.get()) {
-      setModulationAmount(lfo.modulation);
+  for (SimpleModulation* modulation : getSimpleModulations()) {
+    if (slider == modulation->amount.get()) {
+      setModulationAmount(*modulation);
       return true;
     }
   }
@@ -812,6 +1122,7 @@ bool EasyInterface::handleButton(Button* button) {
         else
           oscillator.section->nextClicked();
       }
+      updatePopupBrowser(oscillator.panel.get());
       updateWavetableNames();
       return true;
     }
@@ -859,14 +1170,43 @@ bool EasyInterface::handleButton(Button* button) {
         return true;
       }
     }
+  }
 
-    if (button == lfo.modulation.target_button.get()) {
-      showTargetMenu(lfo.modulation);
+  for (int i = 0; i < kNumMacros; ++i) {
+    if (button == macro_name_buttons_[i].get()) {
+      if (editing_macro_ >= 0)
+        saveMacroName();
+      else
+        startMacroNameEdit(i);
       return true;
     }
   }
 
+  for (SimpleModulation* modulation : getSimpleModulations()) {
+    if (button == modulation->target_button.get()) {
+      showTargetMenu(*modulation);
+      return true;
+    }
+  }
+
+  if (button == mono_button_.get()) {
+    int current = std::round(polyphony_->getValue());
+    if (current > 1)
+      last_polyphony_ = current;
+    polyphony_->setValue(button->getToggleState() ? 1 : last_polyphony_, sendNotificationSync);
+    updateVoices();
+    return true;
+  }
+
   for (int i = 0; i < kNumOscillators; ++i) {
+    if (button == oscillators_[i].voices_button.get()) {
+      showVoicesMenu(i);
+      return true;
+    }
+    if (button == oscillators_[i].shape_button.get()) {
+      showShapeMenu(i);
+      return true;
+    }
     if (button == oscillators_[i].warp_button.get()) {
       showWarpMenu(i);
       return true;
@@ -885,22 +1225,19 @@ bool EasyInterface::handleButton(Button* button) {
     }
   }
 
-  if (button == envelope_modulation_.target_button.get()) {
-    showTargetMenu(envelope_modulation_);
-    return true;
-  }
 
   return false;
 }
 
-void EasyInterface::syncModulation(SimpleModulation& modulation) {
+void EasyInterface::syncModulation(SimpleModulation& modulation, bool keep_selection) {
   SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
   if (parent == nullptr || changing_modulation_)
     return;
 
-  // The connected target with the most destinations wins, so A+B shows as A+B and not as A alone.
   SynthBase* synth = parent->getSynth();
+  std::vector<vital::ModulationConnection*> connections = synth->getSourceConnections(modulation.source);
   float amount = 0.0f;
+  int best_index = -1;
   int best_size = 0;
   for (int i = 0; i < modulation.targets.size(); ++i) {
     const std::vector<std::string>& destinations = modulation.targets[i].destinations;
@@ -914,11 +1251,24 @@ void EasyInterface::syncModulation(SimpleModulation& modulation) {
     if (connected) {
       int index = synth->getConnectionIndex(modulation.source, destinations[0]);
       amount = synth->getModulationBank().atIndex(index)->modulation_processor->currentBaseValue();
-      modulation.target_index = i;
+      best_index = i;
       best_size = destinations.size();
     }
   }
 
+  modulation.other_destination.clear();
+  if (best_index >= 0)
+    modulation.target_index = best_index;
+  else if (!connections.empty()) {
+    modulation.target_index = -1;
+    modulation.other_destination = connections[0]->destination_name;
+    amount = connections[0]->modulation_processor->currentBaseValue();
+    best_size = 1;
+  }
+  else if (!keep_selection)
+    modulation.target_index = -1;
+
+  modulation.extra_connections = std::max(0, static_cast<int>(connections.size()) - best_size);
   modulation.amount->setValue(amount, dontSendNotification);
   modulation.amount->redoImage();
   updateTargetText(modulation);
@@ -929,12 +1279,17 @@ void EasyInterface::setModulationAmount(SimpleModulation& modulation) {
   if (parent == nullptr)
     return;
 
-  // Connecting and disconnecting notify the GUI, which would otherwise read the amount back mid drag.
+  std::vector<std::string> destinations = getModulationDestinations(modulation);
+  if (destinations.empty()) {
+    modulation.amount->setValue(0.0, dontSendNotification);
+    return;
+  }
+
   changing_modulation_ = true;
   SynthBase* synth = parent->getSynth();
   float amount = modulation.amount->getValue();
 
-  for (const std::string& destination : modulation.targets[modulation.target_index].destinations) {
+  for (const std::string& destination : destinations) {
     int index = synth->getConnectionIndex(modulation.source, destination);
     if (amount == 0.0f) {
       if (index >= 0)
@@ -965,30 +1320,33 @@ void EasyInterface::setModulationAmount(SimpleModulation& modulation) {
 }
 
 void EasyInterface::selectModulationTarget(SimpleModulation& modulation, int index) {
-  if (index < 0 || index >= modulation.targets.size() || index == modulation.target_index)
+  if (index < 0 || index >= modulation.targets.size())
+    return;
+  if (index == modulation.target_index && modulation.other_destination.empty())
     return;
 
   SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
   if (parent == nullptr)
     return;
 
-  // Move the connection: drop the old destinations, then connect the new ones with the same amount.
   changing_modulation_ = true;
-  for (const std::string& old_destination : modulation.targets[modulation.target_index].destinations) {
+  for (const std::string& old_destination : getModulationDestinations(modulation)) {
     if (parent->getSynth()->getConnectionIndex(modulation.source, old_destination) >= 0)
       parent->disconnectModulation(modulation.source, old_destination);
   }
   changing_modulation_ = false;
 
   modulation.target_index = index;
+  modulation.other_destination.clear();
+  modulation.extra_connections = std::max(0, static_cast<int>(
+      parent->getSynth()->getSourceConnections(modulation.source).size()));
   updateTargetText(modulation);
   if (modulation.amount->getValue() != 0.0f)
     setModulationAmount(modulation);
 }
 
 void EasyInterface::showTargetMenu(SimpleModulation& modulation) {
-  // Groups on the left (OSC A, OSC B, OSC A+B, FILTER), their targets on the right.
-  int current_group = modulation.targets[modulation.target_index].group;
+  int current_group = modulation.target_index >= 0 ? modulation.targets[modulation.target_index].group : 0;
   PopupItems options;
   for (int group = 0; group < sizeof(kEasyTargetGroupNames) / sizeof(kEasyTargetGroupNames[0]); ++group) {
     PopupItems group_options(kEasyTargetGroupNames[group]);
@@ -1010,7 +1368,30 @@ void EasyInterface::showTargetMenu(SimpleModulation& modulation) {
 }
 
 void EasyInterface::updateTargetText(SimpleModulation& modulation) {
-  modulation.target_button->setText("TO: " + modulation.targets[modulation.target_index].name.toUpperCase());
+  if (modulation.target_button == nullptr)
+    return;
+
+  std::vector<std::string> destinations = getModulationDestinations(modulation);
+  String name = "SET TARGET";
+  if (!modulation.other_destination.empty())
+    name = vital::Parameters::getDisplayName(modulation.other_destination);
+  else if (modulation.target_index >= 0)
+    name = modulation.targets[modulation.target_index].name;
+
+  bool active = false;
+  for (const std::string& destination : destinations)
+    active = active || isDestinationActive(destination);
+
+  String text = modulation.text_prefix + name.toUpperCase();
+  if (modulation.extra_connections > 0)
+    text += " +" + String(modulation.extra_connections);
+  if (!destinations.empty() && !active)
+    text += " (OFF)";
+
+  modulation.target_button->setText(text);
+  modulation.target_button->setToggleState(!destinations.empty() && active, dontSendNotification);
+  modulation.amount->setActive(!destinations.empty());
+  modulation.amount->redoImage();
 }
 
 void EasyInterface::updateFilterType() {
@@ -1035,8 +1416,16 @@ void EasyInterface::updateWavetableNames() {
   for (int i = 0; i < kNumOscillators; ++i) {
     vital::Wavetable* wavetable = parent->getSynth()->getWavetable(i);
     if (wavetable) {
-      oscillators_[i].name->setText(wavetable->getName());
+      String name = wavetable->getName();
+      oscillators_[i].name->setText(name);
       oscillators_[i].wavetable->invalidateWaveform();
+
+      String shape = name == "Init" ? "SAW" : "WAVETABLE";
+      for (const EasyShape& easy_shape : kEasyShapes) {
+        if (name == easy_shape.name)
+          shape = easy_shape.short_name;
+      }
+      oscillators_[i].shape_button->setText(shape);
     }
   }
 }
@@ -1117,6 +1506,99 @@ void EasyInterface::updateOscillatorTypes() {
     oscillator.panel->setSelectorFrameActive(oscillator.morph_button.get(), morph_active);
     oscillator.wavetable->setDistortionType(warp);
     oscillator.wavetable->setSpectralMorphType(morph);
+  }
+}
+
+void EasyInterface::showVoicesMenu(int oscillator_index) {
+  OscillatorControls& oscillator = oscillators_[oscillator_index];
+  int current = std::round(oscillator.voices->getValue());
+
+  PopupItems options;
+  for (int i = 1; i <= kEasyMaxUnisonVoices; ++i)
+    options.addItem(i, std::to_string(i) + (i == 1 ? " voice" : " voices"), i == current);
+
+  OpenGlToggleButton* button = oscillator.voices_button.get();
+  showPopupSelector(button, Point<int>(0, button->getHeight()), options, [this, oscillator_index](int selection) {
+    oscillators_[oscillator_index].voices->setValue(selection, sendNotificationSync);
+    updateVoices();
+  });
+}
+
+void EasyInterface::showWavetableBrowser(int oscillator_index) {
+  OscillatorControls& oscillator = oscillators_[oscillator_index];
+  if (oscillator.section == nullptr)
+    return;
+
+  EasyPanel* panel = oscillator.panel.get();
+  Rectangle<int> bounds(0, panel->getTitleHeight(), kEasyBrowserWidth * size_ratio_, kEasyBrowserHeight * size_ratio_);
+  showPopupBrowser(panel, bounds, LoadSave::getWavetableDirectories(), vital::kWavetableExtensionsList,
+                   LoadSave::kWavetableFolderName, LoadSave::kAdditionalWavetableFoldersName);
+}
+
+void EasyInterface::showShapeMenu(int oscillator_index) {
+  OscillatorControls& oscillator = oscillators_[oscillator_index];
+  String current = oscillator.name->getText();
+
+  PopupItems options;
+  for (int i = 0; i < kEasyNumShapes; ++i)
+    options.addItem(i, kEasyShapes[i].name, current == kEasyShapes[i].name);
+  options.addItem(-1, "");
+  options.addItem(kEasyBrowseWavetablesId, "Browse Wavetables...");
+
+  OpenGlToggleButton* button = oscillator.shape_button.get();
+  showPopupSelector(button, Point<int>(0, button->getHeight()), options, [this, oscillator_index](int selection) {
+    if (selection == kEasyBrowseWavetablesId)
+      showWavetableBrowser(oscillator_index);
+    else
+      selectShape(oscillator_index, selection);
+  });
+}
+
+void EasyInterface::selectShape(int oscillator_index, int shape_index) {
+  if (shape_index < 0 || shape_index >= kEasyNumShapes)
+    return;
+
+  FullInterface* parent = findParentComponentOfClass<FullInterface>();
+  if (parent == nullptr)
+    return;
+
+  const EasyShape& shape = kEasyShapes[shape_index];
+  const vital::WaveFrame* frame = vital::PredefinedWaveFrames::getWaveFrame(shape.shape);
+  String encoded = Base64::toBase64(frame->time_domain, sizeof(float) * vital::WaveFrame::kWaveformSize);
+
+  json keyframe = { { "position", 0 }, { "wave_data", encoded.toStdString() } };
+  json component = { { "type", "Wave Source" }, { "interpolation", 1 }, { "interpolation_style", 1 },
+                     { "keyframes", json::array({ keyframe }) } };
+  json group = { { "components", json::array({ component }) } };
+  json wavetable = { { "name", shape.name }, { "author", "" }, { "version", ProjectInfo::versionString },
+                     { "remove_all_dc", true }, { "full_normalize", false },
+                     { "groups", json::array({ group }) } };
+
+  parent->loadWavetable(oscillator_index, wavetable);
+  oscillators_[oscillator_index].wave_frame->setValue(0.0, sendNotificationSync);
+  updateWavetableNames();
+}
+
+void EasyInterface::updateVoices() {
+  for (OscillatorControls& oscillator : oscillators_) {
+    int voices = std::round(oscillator.voices->getValue());
+    oscillator.voices_button->setText(String(voices) + "V");
+    oscillator.voices_button->setToggleState(voices > 1, dontSendNotification);
+  }
+
+  mono_button_->setToggleState(std::round(polyphony_->getValue()) <= 1, dontSendNotification);
+}
+
+void EasyInterface::updateMacroNames() {
+  SynthGuiInterface* parent = findParentComponentOfClass<SynthGuiInterface>();
+  if (parent == nullptr)
+    return;
+
+  for (int i = 0; i < kNumMacros; ++i) {
+    String name = parent->getSynth()->getMacroName(i).toUpperCase();
+    if (name.isEmpty())
+      name = "MACRO " + String(i + 1);
+    macro_name_buttons_[i]->setText(name);
   }
 }
 
