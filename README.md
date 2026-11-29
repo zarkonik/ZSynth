@@ -28,7 +28,7 @@ The sound engine comes from Vital by Matt Tytel. On top of it, ZSynth has a new 
 
 Ready-to-use builds, including the **DayGZax factory soundbank** (40 presets), are available on Gumroad:
 
-**[Get ZSynth on Gumroad](GUMROAD_LINK)**
+**[Get ZSynth on Gumroad](https://zarkon58.gumroad.com/l/zsynth)**
 
 Installation steps are in `INSTALL.txt` inside the download. In short:
 1. Copy `ZSynth.vst3` to `C:\Program Files\Common Files\VST3\`.
