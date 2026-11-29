@@ -55,6 +55,7 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
                                                          enable_redo_background_(true), needs_download_(false),
                                                          open_gl_(open_gl_context_) {
   full_screen_section_ = nullptr;
+  LoadSave::installFactoryBank();
   Skin default_skin;
   setSkinValues(default_skin, true);
   default_skin.copyValuesToLookAndFeel(DefaultLookAndFeel::instance());
@@ -138,7 +139,8 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   easy_interface_->setVisible(false);
   if (synthesis_interface_) {
     easy_interface_->setOscillatorSections(synthesis_interface_->getOscillatorSection(0),
-                                           synthesis_interface_->getOscillatorSection(1));
+                                           synthesis_interface_->getOscillatorSection(1),
+                                           synthesis_interface_->getOscillatorSection(2));
   }
 
   preset_browser_ = std::make_unique<PresetBrowser>();
@@ -254,7 +256,7 @@ FullInterface::FullInterface(SynthGuiData* synth_data) : SynthSection("full_inte
   setAllValues(synth_data->controls);
   setOpaque(true);
   setSkinValues(default_skin, true);
-  setEasyMode(LoadSave::loadEasyMode());
+  setEasyMode(true);
 
   needs_download_ = UpdateMemory::getInstance()->incrementChecker();
 

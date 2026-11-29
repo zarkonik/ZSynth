@@ -1,0 +1,39 @@
+TITLE
+ZSynth - Free Wavetable Synth (VST3, Windows)
+
+SHORT SUMMARY
+A powerful wavetable synth with a simple one-page interface. Built on the Vital engine.
+
+DESCRIPTION
+ZSynth is a wavetable synthesizer designed to be fast and easy to use. Under the hood it runs the powerful Vital engine, but everything you need fits on one clean screen: no tabs, no menus to dig through.
+
+What's inside
+- 3 wavetable oscillators with Sine, Triangle, Saw, Square and Pulse shapes, or any wavetable from your library
+- Octave shift, unison, Warp (FM, RM, sync, bend...) and Morph on every oscillator
+- Filter with 8 models: Analog, Dirty, Ladder, Digital, Diode, Formant, Comb, Phaser
+- Amp envelope and a mod envelope
+- 2 LFOs with drawable shapes and tempo sync
+- 4 macros you can name and assign in one click
+- 9 effects: Distortion, OTT, EQ, Filter, Chorus, Flanger, Phaser, Delay, Reverb
+- Mono / Legato / Glide and a noise generator
+- 40 factory presets by DayGZax: basses, leads, keys, guitars and more, installed automatically
+
+Perfect for
+Future House, EDM and electronic music producers who want great sound without a steep learning curve.
+
+Formats
+- VST3 plugin and Standalone app
+- Windows 10/11, 64-bit
+- macOS is not available yet
+
+Free and open source
+ZSynth is free software under the GPLv3 license. The full source code is available at github.com/zarkonik/ZSynth. If you'd like to support development, you can pay what you want.
+
+Credits
+Based on Vital by Matt Tytel. Uses JUCE and the Steinberg VST3 SDK.
+
+Installation
+Unzip and copy ZSynth.vst3 to C:\Program Files\Common Files\VST3\. Full instructions are in INSTALL.txt inside the download.
+
+TAGS
+synth, wavetable, vst3, free vst, future house, edm, sound design, windows

@@ -31,3 +31,7 @@ BEGIN
 END
 
 #endif
+
+#ifdef ZSYNTH_FACTORY_BANK_FILE
+ZSYNTH_FACTORY_BANK RCDATA "../../../DayGZaxZSynthSoundBank.zsynth"
+#endif

@@ -719,6 +719,7 @@
       <ExcludedFromBuild>true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="..\..\..\src\unity_build\common.cpp"/>
+    <ClCompile Include="..\..\..\src\common\factory_bank.cpp"/>
     <ClCompile Include="..\..\..\src\unity_build\interface_editor_components.cpp"/>
     <ClCompile Include="..\..\..\src\unity_build\interface_editor_sections.cpp"/>
     <ClCompile Include="..\..\..\src\unity_build\interface_editor_sections2.cpp"/>

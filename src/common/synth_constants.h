@@ -51,7 +51,7 @@ namespace vital {
 
   // ZSynth's own release version, saved in presets as "zsynth_version". The "synth_version" field keeps
   // the engine's preset format version (ProjectInfo::versionString) so Vital preset migrations still apply.
-  const std::string kZSynthVersion = "0.1.0";
+  const std::string kZSynthVersion = "1.0.0";
 
   const std::string kPresetExtension = "zspreset";
   const std::string kWavetableExtension = "zstable";

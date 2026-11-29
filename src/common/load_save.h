@@ -152,6 +152,7 @@ class LoadSave {
     static File getDataDirectory();
     // An installed Vital library, browsed read-only next to ZSynth's own data. Invalid File if none.
     static File getVitalDataDirectory();
+    static void installFactoryBank();
     static bool isVitalLibraryFile(const File& file);
     static std::vector<File> getDirectories(const String& folder_name);
     static std::vector<File> getPresetDirectories();

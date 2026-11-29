@@ -169,8 +169,9 @@ HeaderSection::HeaderSection() : SynthSection("header_section"), tab_offset_(0) 
   easy_button_ = std::make_unique<OpenGlToggleButton>("easy_mode");
   easy_button_->setText("EASY");
   easy_button_->addListener(this);
-  addAndMakeVisible(easy_button_.get());
+  addChildComponent(easy_button_.get());
   addOpenGlComponent(easy_button_->getGlComponent());
+  easy_button_->getGlComponent()->setVisible(false);
 
   synth_preset_selector_ = std::make_unique<SynthPresetSelector>();
   addSubSection(synth_preset_selector_.get());

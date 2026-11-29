@@ -92,8 +92,8 @@ class EasyPanel : public SynthSection {
 // engine parameter as its ADVANCED counterpart, so presets behave the same in both modes.
 class EasyInterface : public SynthSection, public TextEditor::Listener {
   public:
-    static constexpr int kNumOscillators = 2;
-    static constexpr int kNumEffects = 4;
+    static constexpr int kNumOscillators = 3;
+    static constexpr int kNumEffects = 9;
     static constexpr int kNumFilterTypes = 3;
     static constexpr int kNumLfoShapes = 4;
     static constexpr int kNumLfos = 2;
@@ -115,7 +115,7 @@ class EasyInterface : public SynthSection, public TextEditor::Listener {
     void textEditorFocusLost(TextEditor& editor) override;
     void textEditorEscapeKeyPressed(TextEditor& editor) override;
 
-    void setOscillatorSections(OscillatorSection* first, OscillatorSection* second);
+    void setOscillatorSections(OscillatorSection* first, OscillatorSection* second, OscillatorSection* third);
     void updateModulations(bool keep_selection = true);
 
   private:
@@ -137,6 +137,9 @@ class EasyInterface : public SynthSection, public TextEditor::Listener {
       std::unique_ptr<OpenGlToggleButton> warp_button;
       std::unique_ptr<OpenGlToggleButton> morph_button;
       std::unique_ptr<OpenGlToggleButton> voices_button;
+      std::unique_ptr<OpenGlShapeButton> octave_down;
+      std::unique_ptr<OpenGlShapeButton> octave_up;
+      std::unique_ptr<PlainTextComponent> octave_label;
       std::unique_ptr<Wavetable3d> wavetable;
       std::unique_ptr<PlainTextComponent> name;
       std::unique_ptr<OpenGlShapeButton> prev;
@@ -245,6 +248,10 @@ class EasyInterface : public SynthSection, public TextEditor::Listener {
     void updateTargetText(SimpleModulation& modulation);
 
     void updateFilterType();
+    void showFilterModelMenu();
+    void selectFilterModel(int model);
+    void updateFilterModel();
+    void updateNoise();
     void updateLfoRate(LfoControls& lfo);
     void updateWavetableNames();
     void updateActiveDisplays();
@@ -257,6 +264,8 @@ class EasyInterface : public SynthSection, public TextEditor::Listener {
     void updateOscillatorTypes();
 
     void showVoicesMenu(int oscillator_index);
+    void shiftOctave(int oscillator_index, int octaves);
+    void updateOctaves();
     void showWavetableBrowser(int oscillator_index);
     void showShapeMenu(int oscillator_index);
     void selectShape(int oscillator_index, int shape_index);
@@ -283,6 +292,9 @@ class EasyInterface : public SynthSection, public TextEditor::Listener {
     std::unique_ptr<SynthSlider> formant_spread_;
     std::unique_ptr<FilterResponse> filter_response_;
     std::unique_ptr<OpenGlToggleButton> filter_types_[kNumFilterTypes];
+    std::unique_ptr<OpenGlToggleButton> filter_model_button_;
+    std::unique_ptr<SynthSlider> filter_model_;
+    std::unique_ptr<SynthSlider> filter_style_;
 
     EnvelopeControls amp_envelope_;
     EnvelopeControls mod_envelope_;
@@ -300,6 +312,8 @@ class EasyInterface : public SynthSection, public TextEditor::Listener {
     std::unique_ptr<SynthSlider> polyphony_;
     std::unique_ptr<SynthSlider> glide_;
     std::unique_ptr<SynthSlider> volume_;
+    std::unique_ptr<SynthSlider> noise_level_;
+    std::unique_ptr<SynthSlider> noise_on_;
     int last_polyphony_ = 8;
 
     std::unique_ptr<EasyPanel> macro_panel_;

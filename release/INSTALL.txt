@@ -1,0 +1,72 @@
+ZSynth {VERSION} - Windows 64-bit
+=================================
+
+ZSynth is a free and open-source wavetable synthesizer by DayGZax,
+based on the Vital engine by Matt Tytel.
+
+Requirements
+------------
+- Windows 10 or 11, 64-bit
+- A DAW that supports VST3 plugins (FL Studio, Ableton Live, Reaper,
+  Bitwig, Cubase, Studio One, ...)
+
+
+Installation
+------------
+1. Unzip this archive anywhere (for example to your Desktop).
+
+2. Copy the file  ZSynth.vst3  into this folder:
+
+       C:\Program Files\Common Files\VST3\
+
+   Windows will ask for administrator permission. Click "Continue".
+
+3. Presets: nothing to do. The first time ZSynth opens, it installs the
+   DayGZax factory soundbank into:
+
+       C:\Users\<your name>\Documents\ZSynth\DayGZaxZSynthSoundBank\
+
+   Your own presets are saved in Documents\ZSynth\User\Presets.
+
+4. Open your DAW and rescan plugins:
+
+   FL Studio    Options > Manage plugins > Find installed plugins,
+                then mark ZSynth as a favourite (star).
+   Ableton Live Settings > Plug-Ins > turn on
+                "Use VST3 Plug-In System Folders" > Rescan.
+   Reaper       Options > Preferences > Plug-ins > VST > Re-scan.
+
+5. Standalone version (no DAW needed): ZSynth.exe can be placed in any
+   folder and started directly.
+
+
+Security warnings
+-----------------
+ZSynth is not code-signed yet, so Windows or your antivirus may warn you
+the first time:
+- Windows SmartScreen: click "More info", then "Run anyway".
+- Antivirus: allow ZSynth.vst3 / ZSynth.exe if they are blocked.
+
+
+Tips
+----
+- ZSynth uses extra memory while its window is open (graphics).
+  Closing the plugin window frees it; the sound keeps playing.
+- Presets made in ZSynth are saved as .zspreset files.
+
+
+Uninstall
+---------
+Delete ZSynth.vst3 from C:\Program Files\Common Files\VST3\ and,
+if you want, the folder Documents\ZSynth.
+
+
+License and source code
+-----------------------
+ZSynth is free software, released under the GNU General Public License
+version 3 (see LICENSE.txt). It comes with NO WARRANTY.
+
+Source code: https://github.com/zarkonik/ZSynth
+
+ZSynth is based on Vital by Matt Tytel (GPLv3) and uses JUCE (GPLv3)
+and the Steinberg VST3 SDK (GPLv3).

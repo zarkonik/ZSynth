@@ -81,6 +81,7 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="Exists('$(MSBuildProjectDirectory)\..\..\..\DayGZaxZSynthSoundBank.zsynth')">ZSYNTH_FACTORY_BANK_FILE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
     <Link>
       <OutputFile>$(OutDir)\ZSynth.vst3</OutputFile>
@@ -131,6 +132,7 @@
     </ClCompile>
     <ResourceCompile>
       <PreprocessorDefinitions>NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions Condition="Exists('$(MSBuildProjectDirectory)\..\..\..\DayGZaxZSynthSoundBank.zsynth')">ZSYNTH_FACTORY_BANK_FILE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
     <Link>
       <OutputFile>$(OutDir)\ZSynth.vst3</OutputFile>

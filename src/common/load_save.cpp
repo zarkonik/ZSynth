@@ -1829,7 +1829,7 @@ bool LoadSave::isVitalLibraryFile(const File& file) {
 std::vector<File> LoadSave::getDirectories(const String& folder_name) {
   std::vector<File> directories;
 
-  for (const File& data_dir : { getDataDirectory(), getVitalDataDirectory() }) {
+  for (const File& data_dir : { getDataDirectory() }) {
     if (!data_dir.exists() || !data_dir.isDirectory())
       continue;
 

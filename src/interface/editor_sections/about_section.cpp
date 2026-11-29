@@ -19,6 +19,7 @@
 #include "fonts.h"
 #include "load_save.h"
 #include "paths.h"
+#include "synth_constants.h"
 #include "synth_gui_interface.h"
 #include "synth_section.h"
 #include "text_look_and_feel.h"
@@ -41,15 +42,15 @@ AboutSection::AboutSection(const String& name) : Overlay(name), body_(Shaders::k
   name_text_->setFontType(PlainTextComponent::kRegular);
   name_text_->setTextSize(40.0f);
 
-  version_text_ = std::make_unique<PlainTextComponent>("version", String("version  ") + ProjectInfo::versionString);
+  version_text_ = std::make_unique<PlainTextComponent>("version", String("version  ") + vital::kZSynthVersion);
   addOpenGlComponent(version_text_.get());
   version_text_->setFontType(PlainTextComponent::kLight);
   version_text_->setTextSize(12.0f);
 
   // Appropriate legal notices required by GPLv3 section 5d for interactive interfaces.
   license_text_ = std::make_unique<PlainTextComponent>("license",
-      String("Engine (c) 2013-2019 Matt Tytel  -  ZSynth (c) 2026 ") + ProjectInfo::companyName +
-      "  -  GPLv3, no warranty");
+      String("Based on Vital by Matt Tytel  -  ZSynth (c) 2026 ") + ProjectInfo::companyName +
+      "  -  GPLv3, no warranty  -  source: github.com/zarkonik/ZSynth");
   addOpenGlComponent(license_text_.get());
   license_text_->setFontType(PlainTextComponent::kLight);
   license_text_->setTextSize(10.0f);
