@@ -4,7 +4,7 @@
 
 ![ZSynth](docs/screenshot.png)
 
-The sound engine comes from Vital by Matt Tytel. On top of it, ZSynth has a new one-page interface: every control you need for sound design sits on a single clean screen, with no tabs or hidden pages.
+ZSynth is built on a GPL-licensed open-source synthesis engine (see [Credits](#credits)). On top of it, ZSynth has a new one-page interface: every control you need for sound design sits on a single clean screen, with no tabs or hidden pages.
 
 - **Formats:** VST3 plugin and Standalone app
 - **Platform:** Windows 10/11, 64-bit

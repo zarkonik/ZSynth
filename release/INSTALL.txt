@@ -2,7 +2,8 @@ ZSynth {VERSION} - Windows 64-bit
 =================================
 
 ZSynth is a free and open-source wavetable synthesizer by DayGZax,
-based on the Vital engine by Matt Tytel.
+built on a GPL-licensed open-source synthesis engine (see the end of
+this file).
 
 Requirements
 ------------
@@ -69,4 +70,5 @@ version 3 (see LICENSE.txt). It comes with NO WARRANTY.
 Source code: https://github.com/zarkonik/ZSynth
 
 ZSynth is based on Vital by Matt Tytel (GPLv3) and uses JUCE (GPLv3)
-and the Steinberg VST3 SDK (GPLv3).
+and the Steinberg VST3 SDK (GPLv3). ZSynth is an independent project,
+not affiliated with or endorsed by Vital Audio.
