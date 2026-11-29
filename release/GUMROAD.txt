@@ -2,10 +2,10 @@ TITLE
 ZSynth - Free Wavetable Synth (VST3, Windows)
 
 SHORT SUMMARY
-A powerful wavetable synth with a simple one-page interface. Built on the Vital engine.
+A powerful wavetable synth with a simple one-page interface, plus 40 factory presets by DayGZax.
 
 DESCRIPTION
-ZSynth is a wavetable synthesizer designed to be fast and easy to use. Under the hood it runs the powerful Vital engine, but everything you need fits on one clean screen: no tabs, no menus to dig through.
+ZSynth is a wavetable synthesizer designed to be fast and easy to use. Under the hood it runs a powerful spectral wavetable engine, but everything you need fits on one clean screen: no tabs, no menus to dig through.
 
 What's inside
 - 3 wavetable oscillators with Sine, Triangle, Saw, Square and Pulse shapes, or any wavetable from your library
@@ -30,7 +30,7 @@ Free and open source
 ZSynth is free software under the GPLv3 license. The full source code is available at github.com/zarkonik/ZSynth. If you'd like to support development, you can pay what you want.
 
 Credits
-Based on Vital by Matt Tytel. Uses JUCE and the Steinberg VST3 SDK.
+Based on the open-source Vital synthesizer by Matt Tytel (GPLv3). Uses JUCE and the Steinberg VST3 SDK. ZSynth is an independent project, not affiliated with or endorsed by Vital Audio.
 
 Installation
 Unzip and copy ZSynth.vst3 to C:\Program Files\Common Files\VST3\. Full instructions are in INSTALL.txt inside the download.
